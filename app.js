@@ -2,7 +2,7 @@ import { initializeApp } from "[https://www.gstatic.com/firebasejs/11.0.1/fireba
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, getDoc, doc,
   onSnapshot, serverTimestamp
-} from "[https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js](https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js)";
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js(https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js)";
 import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
