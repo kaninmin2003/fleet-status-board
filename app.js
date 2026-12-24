@@ -73,11 +73,12 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// Theme Switcher
+// Theme Switcher (รองรับ system แบบเรียลไทม์)
+const systemThemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
 function applyTheme(mode) {
   localStorage.setItem("fleet_theme", mode);
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const isDark = mode === "dark" || (mode === "system" && prefersDark);
+  const isDark = mode === "dark" || (mode === "system" && systemThemeMedia.matches);
   document.documentElement.classList.toggle("dark", isDark);
   document.querySelectorAll(".theme-btn").forEach((btn) => {
     const active = btn.dataset.theme === mode;
@@ -85,6 +86,19 @@ function applyTheme(mode) {
     btn.classList.toggle("text-white", active);
   });
 }
+
+const handleSystemThemeChange = () => {
+  if ((localStorage.getItem("fleet_theme") || "system") === "system") {
+    applyTheme("system");
+  }
+};
+
+if (systemThemeMedia.addEventListener) {
+  systemThemeMedia.addEventListener("change", handleSystemThemeChange);
+} else if (systemThemeMedia.addListener) {
+  systemThemeMedia.addListener(handleSystemThemeChange);
+}
+
 document.querySelectorAll(".theme-btn").forEach((btn) => {
   btn.onclick = () => applyTheme(btn.dataset.theme);
 });
@@ -193,6 +207,10 @@ function applySession(session, showToast = false) {
   document.getElementById("btnOpenAdminUsers").classList.toggle("hidden", currentRole !== "admin");
 
   startRealtimeListeners(currentRole === "admin");
+  renderDispatches();
+  renderVehicles();
+  renderDriversStatus();
+  renderFleet();
 
   if (showToast) {
     Swal.fire({
@@ -425,6 +443,7 @@ function getDispatchUnits(item) {
 function renderDispatches() {
   const kw = document.getElementById("dispatchSearch").value.trim().toLowerCase();
   const drv = document.getElementById("dispatchDriverFilter").value;
+  const allowEdit = canOperate();
 
   let list = dispatches.filter((item) => {
     const units = getDispatchUnits(item);
@@ -455,10 +474,18 @@ function renderDispatches() {
         <td class="px-3 py-3 font-semibold text-teal-600 dark:text-teal-300">${esc(item.jobCode || item.job || "-")}</td>
         <td class="px-3 py-3">${driverSummary}</td>
         <td class="px-3 py-3">${plateSummary}</td>
-        <td class="px-3 py-3 text-right">
+        <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
           <button onclick="openDispatchDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg surface-subtle hover:bg-teal-500/15 text-xs font-medium">
             เปิดดู
           </button>
+          ${allowEdit ? `
+            <button onclick="editDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 text-xs font-medium">
+              แก้ไข
+            </button>
+            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-medium">
+              ลบ
+            </button>
+          ` : ""}
         </td>
       </tr>
     `;
@@ -475,11 +502,39 @@ function renderDispatches() {
         <p class="text-muted">สั่งงาน: ${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</p>
         <p class="text-muted">วันงาน: ${esc(formatThaiDate(item.workDate || item.date))}</p>
         <p>คนขับ: ${esc(units.map((u) => u.driver).join(", "))}</p>
-        <button onclick="openDispatchDetail('${esc(item.id)}')" class="w-full py-2 rounded-xl bg-teal-600 text-white font-medium">เปิดดูรายละเอียด</button>
+        <div class="flex gap-2">
+          <button onclick="openDispatchDetail('${esc(item.id)}')" class="flex-1 py-2 rounded-xl bg-teal-600 text-white font-medium">เปิดดูรายละเอียด</button>
+          ${allowEdit ? `
+            <button onclick="editDispatchById('${esc(item.id)}')" class="px-3 py-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 font-medium">แก้ไข</button>
+            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-300 font-medium">ลบ</button>
+          ` : ""}
+        </div>
       </div>
     `;
   }).join("");
 }
+
+window.editDispatchById = (id) => {
+  if (!canOperate()) return;
+  const item = dispatches.find((d) => d.id === id);
+  if (item) openDispatchModal(item);
+};
+
+window.deleteDispatchById = async (id) => {
+  if (!canOperate()) return;
+  const item = dispatches.find((d) => d.id === id);
+  const confirmDel = await Swal.fire({
+    title: "ยืนยันการลบใบสั่งงานนี้?",
+    text: item?.jobCode || item?.job || id,
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "ลบ",
+    cancelButtonText: "ยกเลิก"
+  });
+  if (!confirmDel.isConfirmed) return;
+  await deleteDoc(doc(db, "dispatches", id));
+  Swal.fire({ icon: "success", title: "ลบใบสั่งงานแล้ว", timer: 1100, showConfirmButton: false });
+};
 
 window.openDispatchDetail = (id) => {
   const item = dispatches.find((d) => d.id === id);
@@ -996,7 +1051,7 @@ document.getElementById("btnExportExcel").onclick = () => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dispatchSummary), "Dispatches_Summary");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dispatchUnits), "Dispatch_Units");
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vehicleRows), "Vehicles");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(driverRows), "Drivers");
+  XLSX.utils.json_to_sheet(wb, XLSX.utils.json_to_sheet(driverRows), "Drivers");
   XLSX.writeFile(wb, `fleet-report-${new Date().toISOString().slice(0, 10)}.xlsx`);
 };
 
