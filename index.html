@@ -201,7 +201,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-base font-bold">สถานะรถ</h2>
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <input id="vehiclePlateSearch" type="text" placeholder="ค้นหาทะเบียน (เต็มหรือบางส่วน)..." class="surface-subtle rounded-xl px-3 py-1.5 w-56">
+          <input id="vehiclePlateSearch" type="text" placeholder="ค้นหาทะเบียน / ยี่ห้อ / คนขับ..." class="surface-subtle rounded-xl px-3 py-1.5 w-60">
           <div class="flex flex-wrap gap-1.5" id="vehicleFilterGroup">
             <button data-vfilter="all" class="vfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white">ทั้งหมด</button>
             <button data-vfilter="available" class="vfilter-btn px-3 py-1.5 rounded-xl surface-subtle">ว่าง</button>
@@ -313,18 +313,19 @@
     </div>
   </div>
 
-  <!-- Modal: บันทึกสั่งงาน (รองรับหลายคัน + หาง + สินค้าแยกต่อคัน) -->
+  <!-- Modal: บันทึก/แก้ไขสั่งงาน -->
   <div id="dispatchModal" class="hidden fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="surface-card w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold">บันทึกการสั่งงาน (เฉพาะ Planner)</h3>
+          <h3 id="dispatchModalTitle" class="text-base font-bold">บันทึกการสั่งงาน (เฉพาะ Planner)</h3>
           <p class="text-xs text-muted">เลือกคนขับแล้วระบบจะดึงทะเบียนหลักให้ทันที สามารถสลับคันและเพิ่มหลายคันใน 1 Job ได้</p>
         </div>
         <button data-close="dispatchModal" class="text-muted hover:text-current"><i data-lucide="x"></i></button>
       </div>
 
       <form id="dispatchForm" class="space-y-4 text-sm">
+        <input id="dpEditId" type="hidden">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs text-muted mb-1">วันที่ของงาน</label>
@@ -358,6 +359,11 @@
           <label class="block text-xs text-muted mb-1">สินค้าที่ขนส่ง (สรุปรวม)</label>
           <textarea id="dpCargoSummary" rows="2" placeholder="เช่น เหล็กม้วน / สินค้าตู้คอนเทนเนอร์" class="surface-subtle w-full rounded-xl px-3 py-2"></textarea>
         </div>
+
+        <label class="flex items-center gap-2 text-xs text-muted cursor-pointer select-none">
+          <input id="dpSyncStatus" type="checkbox" checked class="rounded border-[var(--border-soft)]">
+          อัปเดตสถานะคนขับเป็น "ติดงาน" และรถเป็น "นอกพื้นที่ (ไซต์งาน)" อัตโนมัติหลังบันทึก
+        </label>
 
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold">
           บันทึกสั่งงาน
@@ -448,4 +454,4 @@
 
   <script type="module" src="./app.js"></script>
 </body>
-</html>
+</html>[cite: 6, 8]
