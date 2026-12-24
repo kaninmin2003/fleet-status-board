@@ -42,6 +42,11 @@ let vehicles = [];
 let drivers = [];
 let usersList = [];
 
+// Master Data (แท็บ 5. ข้อมูล)
+let masterJobs = [];
+let masterLocations = [];
+let masterTrailers = [];
+
 const esc = (v = "") => String(v)
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -83,7 +88,6 @@ function showToast(message, { type = "info", description = "", duration = 2600 }
   };
   el.querySelector("button").onclick = remove;
   stack.appendChild(el);
-
   if (duration > 0) setTimeout(remove, duration);
 }
 
@@ -132,9 +136,7 @@ function openChoiceDialog({
       backdrop.remove();
       resolve(val);
     };
-    const onKey = (e) => {
-      if (e.key === "Escape") cleanup(null);
-    };
+    const onKey = (e) => { if (e.key === "Escape") cleanup(null); };
 
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop || e.target.closest("[data-close-dialog]")) cleanup(null);
@@ -147,7 +149,7 @@ function openChoiceDialog({
 }
 
 // ---------------------------------------------------------------------------
-// 2) Auth & Formatting Helpers
+// 2) Auth & Formatting
 // ---------------------------------------------------------------------------
 async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text)));
@@ -198,16 +200,11 @@ function applyTheme(mode) {
 }
 
 const handleSystemThemeChange = () => {
-  if ((localStorage.getItem("fleet_theme") || "system") === "system") {
-    applyTheme("system");
-  }
+  if ((localStorage.getItem("fleet_theme") || "system") === "system") applyTheme("system");
 };
 
-if (systemThemeMedia.addEventListener) {
-  systemThemeMedia.addEventListener("change", handleSystemThemeChange);
-} else if (systemThemeMedia.addListener) {
-  systemThemeMedia.addListener(handleSystemThemeChange);
-}
+if (systemThemeMedia.addEventListener) systemThemeMedia.addEventListener("change", handleSystemThemeChange);
+else if (systemThemeMedia.addListener) systemThemeMedia.addListener(handleSystemThemeChange);
 
 document.querySelectorAll(".theme-btn").forEach((btn) => {
   btn.onclick = () => applyTheme(btn.dataset.theme);
@@ -215,7 +212,7 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
 applyTheme(localStorage.getItem("fleet_theme") || "system");
 
 // ---------------------------------------------------------------------------
-// 4) Layout Controls: Desktop / Mobile, Tabs, Modals
+// 4) Layout Controls
 // ---------------------------------------------------------------------------
 const btnDesktop = document.getElementById("btnViewDesktop");
 const btnMobile = document.getElementById("btnViewMobile");
@@ -245,6 +242,19 @@ document.querySelectorAll(".nav-tab").forEach((tab) => {
   };
 });
 
+document.querySelectorAll(".master-subtab").forEach((btn) => {
+  btn.onclick = () => {
+    const target = btn.dataset.msub;
+    document.querySelectorAll(".master-subtab").forEach((b) => {
+      b.className = b === btn
+        ? "master-subtab px-3.5 py-2 rounded-xl bg-teal-600 text-white"
+        : "master-subtab px-3.5 py-2 rounded-xl surface-subtle";
+    });
+    document.querySelectorAll(".master-panel").forEach((p) => p.classList.add("hidden"));
+    document.getElementById(`msub-${target}`)?.classList.remove("hidden");
+  };
+});
+
 document.querySelectorAll("[data-close]").forEach((btn) => {
   btn.onclick = () => document.getElementById(btn.dataset.close)?.classList.add("hidden");
 });
@@ -264,14 +274,18 @@ function openDispatchModal(existingItem = null) {
   if (existingItem) {
     document.getElementById("dpWorkDate").value = (existingItem.workDate || existingItem.date || "").slice(0, 10);
     document.getElementById("dpJobCode").value = existingItem.jobCode || existingItem.job || "";
-    document.getElementById("dpFuelRate").value = existingItem.fuelRate || "";
-    document.getElementById("dpJobMoney").value = existingItem.jobMoney || "";
     document.getElementById("dpCargoSummary").value = existingItem.cargo || existingItem.note || "";
     document.getElementById("dpSyncStatus").checked = false;
 
     const wrap = document.getElementById("dispatchUnitsWrap");
     wrap.innerHTML = "";
-    getDispatchUnits(existingItem).forEach((u) => addDispatchUnitRow(u));
+    getDispatchUnits(existingItem).forEach((u) => {
+      addDispatchUnitRow({
+        ...u,
+        fuelRate: u.fuelRate ?? existingItem.fuelRate ?? "",
+        jobMoney: u.jobMoney ?? existingItem.jobMoney ?? ""
+      });
+    });
   } else {
     document.getElementById("dpWorkDate").value = new Date().toISOString().slice(0, 10);
     document.getElementById("dpSyncStatus").checked = true;
@@ -281,14 +295,12 @@ function openDispatchModal(existingItem = null) {
 }
 
 document.getElementById("btnOpenDispatch").onclick = () => openDispatchModal(null);
-
 document.getElementById("btnOpenAdminUsers").onclick = () => {
-  if (currentRole !== "admin") return;
-  document.getElementById("adminUsersModal").classList.remove("hidden");
+  if (currentRole === "admin") document.getElementById("adminUsersModal").classList.remove("hidden");
 };
 
 // ---------------------------------------------------------------------------
-// 5) Session & Firestore Realtime Subscriptions
+// 5) Session & Realtime Listeners
 // ---------------------------------------------------------------------------
 let unsubs = [];
 function clearSubscriptions() {
@@ -323,12 +335,12 @@ function applySession(session, showToastNotice = false) {
   renderVehicles();
   renderDriversStatus();
   renderFleet();
+  renderMasterJobs();
+  renderMasterLocations();
+  renderMasterTrailers();
 
   if (showToastNotice) {
-    showToast("เข้าสู่ระบบแล้ว", {
-      type: "success",
-      description: `${session.username} • ตำแหน่ง: ${ROLE_LABELS[currentRole]}`
-    });
+    showToast("เข้าสู่ระบบแล้ว", { type: "success", description: `${session.username} • ${ROLE_LABELS[currentRole]}` });
   }
 }
 
@@ -339,29 +351,19 @@ document.getElementById("loginForm").onsubmit = async (e) => {
 
   try {
     const snap = await getDoc(doc(db, "users", username));
-    if (!snap.exists()) {
-      showToast("เข้าสู่ระบบไม่สำเร็จ", { type: "error", description: "ไม่พบ Username นี้ในระบบ" });
-      return;
-    }
+    if (!snap.exists()) return showToast("เข้าสู่ระบบไม่สำเร็จ", { type: "error", description: "ไม่พบ Username นี้" });
     const u = snap.data();
     const isActive = u.active === false || String(u.active).toLowerCase() === "false" ? false : true;
-    if (!isActive) {
-      showToast("บัญชีถูกระงับ", { type: "warning", description: "กรุณาติดต่อผู้ดูแลระบบ" });
-      return;
-    }
+    if (!isActive) return showToast("บัญชีถูกระงับ", { type: "warning" });
 
     const inputHash = await sha256(password);
     const validHash = u.passwordHash && u.passwordHash === inputHash;
     const validPlain = !u.passwordHash && u.password && String(u.password) === password;
-    if (!validHash && !validPlain) {
-      showToast("เข้าสู่ระบบไม่สำเร็จ", { type: "error", description: "Username หรือรหัสผ่านไม่ถูกต้อง" });
-      return;
-    }
+    if (!validHash && !validPlain) return showToast("เข้าสู่ระบบไม่สำเร็จ", { type: "error", description: "รหัสผ่านไม่ถูกต้อง" });
 
     if (validPlain) {
       await setDoc(doc(db, "users", username), { passwordHash: inputHash, password: null, active: true }, { merge: true });
     }
-
     e.target.reset();
     applySession({ username: u.username || username, role: u.role || "viewer" }, true);
   } catch (err) {
@@ -402,6 +404,7 @@ function startRealtimeListeners(isAdmin) {
       vehicles = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderVehicles();
       renderKPIs();
+      syncDispatchDatalists();
     })
   );
   unsubs.push(
@@ -411,6 +414,28 @@ function startRealtimeListeners(isAdmin) {
       renderFleet();
       renderKPIs();
       syncDriverFilter();
+      syncDispatchDatalists();
+    })
+  );
+  unsubs.push(
+    onSnapshot(collection(db, "master_jobs"), (snap) => {
+      masterJobs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderMasterJobs();
+      syncDispatchDatalists();
+    })
+  );
+  unsubs.push(
+    onSnapshot(collection(db, "master_locations"), (snap) => {
+      masterLocations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderMasterLocations();
+      syncDispatchDatalists();
+    })
+  );
+  unsubs.push(
+    onSnapshot(collection(db, "master_trailers"), (snap) => {
+      masterTrailers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderMasterTrailers();
+      syncDispatchDatalists();
     })
   );
   if (isAdmin) {
@@ -442,35 +467,25 @@ function syncDriverFilter() {
   sel.value = cur;
 }
 
-// ---------------------------------------------------------------------------
-// 6) Multi-unit Dispatch Form
-// ---------------------------------------------------------------------------
-function resetDispatchUnits() {
-  const wrap = document.getElementById("dispatchUnitsWrap");
-  wrap.innerHTML = "";
-  addDispatchUnitRow();
+function ensureDatalist(id) {
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement("datalist");
+    el.id = id;
+    document.body.appendChild(el);
+  }
+  return el;
 }
 
 function syncDispatchDatalists() {
-  let driverDl = document.getElementById("fleetDriverDatalist");
-  if (!driverDl) {
-    driverDl = document.createElement("datalist");
-    driverDl.id = "fleetDriverDatalist";
-    document.body.appendChild(driverDl);
-  }
-  driverDl.innerHTML = drivers.map((d) =>
-    `<option value="${esc(d.name)}" label="${esc(d.plate || "")}"></option>`
-  ).join("");
-
-  let plateDl = document.getElementById("fleetPlateDatalist");
-  if (!plateDl) {
-    plateDl = document.createElement("datalist");
-    plateDl.id = "fleetPlateDatalist";
-    document.body.appendChild(plateDl);
-  }
-  plateDl.innerHTML = vehicles.map((v) =>
-    `<option value="${esc(v.plate)}" label="${esc(v.driverName || v.brand || "")}"></option>`
-  ).join("");
+  ensureDatalist("fleetDriverDatalist").innerHTML = drivers
+    .map((d) => `<option value="${esc(d.name)}" label="${esc(d.plate || "")}"></option>`).join("");
+  ensureDatalist("fleetJobDatalist").innerHTML = masterJobs
+    .map((j) => `<option value="${esc(j.code)}" label="${esc(j.customer || "")}"></option>`).join("");
+  ensureDatalist("fleetLocationDatalist").innerHTML = masterLocations
+    .map((l) => `<option value="${esc(l.name)}" label="${esc(l.type || "")}"></option>`).join("");
+  ensureDatalist("fleetTrailerDatalist").innerHTML = masterTrailers
+    .map((t) => `<option value="${esc(t.plate)}" label="${esc(t.type || "")}"></option>`).join("");
 }
 
 function findDriverByInput(raw) {
@@ -479,9 +494,17 @@ function findDriverByInput(raw) {
   return drivers.find((d) => String(d.name || "").trim().toLowerCase() === q) || null;
 }
 
+// ---------------------------------------------------------------------------
+// 6) Multi-unit Dispatch Form (เรทน้ำมัน & เงินติดใบงาน & ที่ขึ้น-ลง อยู่รายคัน)
+// ---------------------------------------------------------------------------
+function resetDispatchUnits() {
+  const wrap = document.getElementById("dispatchUnitsWrap");
+  wrap.innerHTML = "";
+  addDispatchUnitRow();
+}
+
 function addDispatchUnitRow(prefill = {}) {
   syncDispatchDatalists();
-
   const wrap = document.getElementById("dispatchUnitsWrap");
   const idx = wrap.children.length + 1;
   const plateOpts = vehicles.map((v) =>
@@ -489,26 +512,19 @@ function addDispatchUnitRow(prefill = {}) {
   ).join("");
 
   const card = document.createElement("div");
-  card.className = "dispatch-unit surface-subtle rounded-2xl p-3.5 space-y-2.5";
+  card.className = "dispatch-unit surface-subtle rounded-2xl p-3.5 space-y-3";
   card.innerHTML = `
     <div class="flex items-center justify-between text-xs font-semibold">
       <span>คันที่ ${idx}</span>
       ${idx > 1 ? `<button type="button" class="btn-remove-unit text-rose-500 hover:underline">ลบคันนี้</button>` : ""}
     </div>
+
     <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
       <div>
         <label class="block text-[11px] text-muted mb-1">พนักงานขับรถ (พิมพ์ค้นหาได้)</label>
         <div class="flex gap-1.5">
-          <input
-            type="text"
-            list="fleetDriverDatalist"
-            autocomplete="off"
-            class="unit-driver surface-card w-full rounded-xl px-2.5 py-2 text-xs"
-            placeholder="พิมพ์ชื่อหรือนามสกุล..."
-            value="${esc(prefill.driver || "")}"
-            required
-          >
-          <button type="button" class="btn-clear-driver px-2 py-1.5 rounded-xl border border-[var(--border-soft)] text-[11px]" title="ล้างชื่อ">✕</button>
+          <input type="text" list="fleetDriverDatalist" autocomplete="off" class="unit-driver surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="พิมพ์ชื่อ..." value="${esc(prefill.driver || "")}" required>
+          <button type="button" class="btn-clear-driver px-2 py-1.5 rounded-xl border border-[var(--border-soft)] text-[11px]">✕</button>
         </div>
       </div>
       <div>
@@ -523,11 +539,30 @@ function addDispatchUnitRow(prefill = {}) {
       </div>
       <div>
         <label class="block text-[11px] text-muted mb-1">ทะเบียนหาง</label>
-        <input class="unit-trailer surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น หาง 70-5512" value="${esc(prefill.trailer || "")}">
+        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เลือก/พิมพ์หาง" value="${esc(prefill.trailer || "")}">
       </div>
       <div>
         <label class="block text-[11px] text-muted mb-1">สินค้าที่ขนส่ง (คันนี้)</label>
         <input class="unit-cargo surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น เหล็กแผ่น / ตู้ 40 ฟุต" value="${esc(prefill.cargo || "")}">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+      <div>
+        <label class="block text-[11px] text-muted mb-1">ที่ขึ้นสินค้า</label>
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น LCB_C0" value="${esc(prefill.pickup || "")}">
+      </div>
+      <div>
+        <label class="block text-[11px] text-muted mb-1">ที่ลงสินค้า</label>
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น Silamas yard 7" value="${esc(prefill.dropoff || "")}">
+      </div>
+      <div>
+        <label class="block text-[11px] text-muted mb-1">เรทน้ำมัน (คันนี้)</label>
+        <input class="unit-fuel surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น 1000" value="${esc(prefill.fuelRate || "")}">
+      </div>
+      <div>
+        <label class="block text-[11px] text-muted mb-1">เงินติดใบงาน (คันนี้)</label>
+        <input class="unit-money surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น 100" value="${esc(prefill.jobMoney || "")}">
       </div>
     </div>
   `;
@@ -542,15 +577,14 @@ function addDispatchUnitRow(prefill = {}) {
     const matched = findDriverByInput(inpDriver.value);
     if (!matched) return;
     inpDriver.value = matched.name;
-    const defaultPlate = matched.plate || "";
-    if (defaultPlate) {
-      if (![...selPlate.options].some((o) => o.value === defaultPlate)) {
+    if (matched.plate) {
+      if (![...selPlate.options].some((o) => o.value === matched.plate)) {
         const extra = document.createElement("option");
-        extra.value = defaultPlate;
-        extra.textContent = defaultPlate;
+        extra.value = matched.plate;
+        extra.textContent = matched.plate;
         selPlate.appendChild(extra);
       }
-      selPlate.value = defaultPlate;
+      selPlate.value = matched.plate;
     }
     selPlate.disabled = true;
     btnSwap.textContent = "เปลี่ยนคัน";
@@ -559,11 +593,8 @@ function addDispatchUnitRow(prefill = {}) {
   inpDriver.addEventListener("change", applyDriverPlate);
   inpDriver.addEventListener("input", () => {
     const matched = findDriverByInput(inpDriver.value);
-    if (matched && matched.plate && selPlate.disabled) {
-      selPlate.value = matched.plate;
-    }
+    if (matched && matched.plate && selPlate.disabled) selPlate.value = matched.plate;
   });
-
   btnClearDriver.onclick = () => {
     inpDriver.value = "";
     selPlate.value = "";
@@ -571,13 +602,11 @@ function addDispatchUnitRow(prefill = {}) {
     btnSwap.textContent = "เปลี่ยนคัน";
     inpDriver.focus();
   };
-
   btnSwap.onclick = () => {
     selPlate.disabled = !selPlate.disabled;
     btnSwap.textContent = selPlate.disabled ? "เปลี่ยนคัน" : "ล็อกคัน";
     if (!selPlate.disabled) selPlate.focus();
   };
-
   if (btnRemove) btnRemove.onclick = () => card.remove();
 
   if (prefill.plate) {
@@ -592,7 +621,6 @@ function addDispatchUnitRow(prefill = {}) {
   } else if (prefill.driver) {
     applyDriverPlate();
   }
-
   wrap.appendChild(card);
 }
 
@@ -615,7 +643,11 @@ function getDispatchUnits(item) {
     driver: item.driver || "-",
     plate: item.plate || item.vehiclePlate || "-",
     trailer: item.trailer || "-",
-    cargo: item.cargo || item.note || "-"
+    cargo: item.cargo || item.note || "-",
+    pickup: item.pickup || "-",
+    dropoff: item.dropoff || "-",
+    fuelRate: item.fuelRate || "-",
+    jobMoney: item.jobMoney || "-"
   }];
 }
 
@@ -627,9 +659,10 @@ function renderDispatches() {
   let list = dispatches.filter((item) => {
     const units = getDispatchUnits(item);
     const driversText = units.map((u) => u.driver).join(" ");
+    const placesText = units.map((u) => `${u.pickup || ""} ${u.dropoff || ""}`).join(" ");
     const platesText = units.map((u) => `${u.plate} ${u.trailer || ""}`).join(" ");
     const matchDriver = !drv || driversText.includes(drv);
-    const matchKw = !kw || [item.jobCode, item.job, driversText, platesText, item.cargo]
+    const matchKw = !kw || [item.jobCode, item.job, driversText, platesText, placesText, item.cargo]
       .some((x) => String(x || "").toLowerCase().includes(kw));
     return matchDriver && matchKw;
   });
@@ -654,16 +687,10 @@ function renderDispatches() {
         <td class="px-3 py-3">${driverSummary}</td>
         <td class="px-3 py-3">${plateSummary}</td>
         <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
-          <button onclick="openDispatchDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg surface-subtle hover:bg-teal-500/15 text-xs font-medium">
-            เปิดดู
-          </button>
+          <button onclick="openDispatchDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg surface-subtle hover:bg-teal-500/15 text-xs font-medium">เปิดดู</button>
           ${allowEdit ? `
-            <button onclick="editDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 text-xs font-medium">
-              แก้ไข
-            </button>
-            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-medium">
-              ลบ
-            </button>
+            <button onclick="editDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 text-xs font-medium">แก้ไข</button>
+            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-medium">ลบ</button>
           ` : ""}
         </td>
       </tr>
@@ -712,11 +739,9 @@ window.deleteDispatchById = async (id) => {
       { value: "delete_release", label: "ลบและคืนสถานะว่าง", variant: "danger" }
     ]
   });
-
   if (!action || action === "cancel") return;
 
   await deleteDoc(doc(db, "dispatches", id));
-
   if (action === "delete_release" && item) {
     const units = getDispatchUnits(item);
     const tasks = [];
@@ -728,14 +753,10 @@ window.deleteDispatchById = async (id) => {
     });
     await Promise.allSettled(tasks);
   }
-
-  showToast("ลบใบสั่งงานแล้ว", {
-    type: "success",
-    description: action === "delete_release" ? "คืนสถานะรถและคนขับเป็นว่างแล้ว" : ""
-  });
+  showToast("ลบใบสั่งงานแล้ว", { type: "success" });
 };
 
-window.openDispatchDetail = async (id) => {
+window.openDispatchDetail = (id) => {
   const item = dispatches.find((d) => d.id === id);
   if (!item) return;
   const units = getDispatchUnits(item);
@@ -748,19 +769,14 @@ window.openDispatchDetail = async (id) => {
         <span>${esc(u.driver || "-")}</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">
-          <span class="text-slate-500 dark:text-slate-400">หัวลาก:</span>
-          <strong class="ml-1 text-slate-900 dark:text-white">${esc(u.plate || "-")}</strong>
-        </div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">
-          <span class="text-slate-500 dark:text-slate-400">หาง:</span>
-          <strong class="ml-1 text-slate-900 dark:text-white">${esc(u.trailer || "-")}</strong>
-        </div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หัวลาก: <strong>${esc(u.plate || "-")}</strong></div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หาง: <strong>${esc(u.trailer || "-")}</strong></div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ขึ้นสินค้า: <strong>${esc(u.pickup || "-")}</strong></div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ลงสินค้า: <strong>${esc(u.dropoff || "-")}</strong></div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">เรทน้ำมัน: <strong>${esc(u.fuelRate || "-")}</strong></div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-emerald-700 dark:text-emerald-300">เงินติดใบงาน: <strong>${esc(formatMoney(u.jobMoney))}</strong></div>
       </div>
-      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs">
-        <span class="text-slate-500 dark:text-slate-400">สินค้า:</span>
-        <strong class="ml-1 text-slate-900 dark:text-slate-100">${esc(u.cargo || "-")}</strong>
-      </div>
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs">สินค้า: <strong>${esc(u.cargo || "-")}</strong></div>
     </div>
   `).join("");
 
@@ -788,14 +804,6 @@ window.openDispatchDetail = async (id) => {
           <div class="text-xs text-slate-500 dark:text-slate-400">วันที่ของงาน</div>
           <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.workDate || item.date))}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
-          <div class="text-xs text-slate-500 dark:text-slate-400">เรทน้ำมัน</div>
-          <div class="text-base font-bold mt-0.5">${esc(item.fuelRate || "-")}</div>
-        </div>
-        <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
-          <div class="text-xs text-slate-500 dark:text-slate-400">เงินติดใบงาน</div>
-          <div class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">${esc(formatMoney(item.jobMoney))}</div>
-        </div>
       </div>
 
       <div class="rounded-2xl bg-teal-500/10 border border-teal-500/25 px-4 py-3">
@@ -803,9 +811,7 @@ window.openDispatchDetail = async (id) => {
         <div class="text-base font-bold mt-0.5">${esc(item.cargo || item.note || "-")}</div>
       </div>
 
-      <div class="space-y-2.5 max-h-[38vh] overflow-y-auto pr-1">
-        ${unitCards}
-      </div>
+      <div class="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">${unitCards}</div>
 
       <div class="flex flex-wrap justify-end gap-2 pt-2">
         ${canOperate() ? `
@@ -817,19 +823,11 @@ window.openDispatchDetail = async (id) => {
     </div>
   `;
 
-  const closeDetail = () => {
-    document.removeEventListener("keydown", onKey);
-    backdrop.remove();
-  };
-  const onKey = (e) => {
-    if (e.key === "Escape") closeDetail();
-  };
+  const closeDetail = () => { document.removeEventListener("keydown", onKey); backdrop.remove(); };
+  const onKey = (e) => { if (e.key === "Escape") closeDetail(); };
 
   backdrop.addEventListener("click", async (e) => {
-    if (e.target === backdrop || e.target.closest("[data-close-detail]")) {
-      closeDetail();
-      return;
-    }
+    if (e.target === backdrop || e.target.closest("[data-close-detail]")) return closeDetail();
     const actBtn = e.target.closest("[data-action]");
     if (!actBtn) return;
     const act = actBtn.dataset.action;
@@ -837,7 +835,6 @@ window.openDispatchDetail = async (id) => {
     if (act === "edit") openDispatchModal(item);
     if (act === "delete") await deleteDispatchById(id);
   });
-
   document.addEventListener("keydown", onKey);
   document.body.appendChild(backdrop);
 };
@@ -848,29 +845,29 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
 
   const editId = document.getElementById("dpEditId").value.trim();
   const units = [...document.querySelectorAll(".dispatch-unit")].map((row) => {
-    const rawDriver = row.querySelector(".unit-driver").value.trim();
-    const matchedDriver = findDriverByInput(rawDriver);
+    const matchedDriver = findDriverByInput(row.querySelector(".unit-driver").value);
     return {
       driver: matchedDriver ? matchedDriver.name : "",
-      rawDriver,
       plate: row.querySelector(".unit-plate").value,
       trailer: row.querySelector(".unit-trailer").value.trim(),
-      cargo: row.querySelector(".unit-cargo").value.trim()
+      cargo: row.querySelector(".unit-cargo").value.trim(),
+      pickup: row.querySelector(".unit-pickup").value.trim(),
+      dropoff: row.querySelector(".unit-dropoff").value.trim(),
+      fuelRate: row.querySelector(".unit-fuel").value.trim(),
+      jobMoney: row.querySelector(".unit-money").value.trim()
     };
   });
 
   if (!units.length || units.some((u) => !u.driver || !u.plate)) {
-    showToast("ข้อมูลไม่ครบหรือชื่อไม่ตรง", {
+    return showToast("ข้อมูลไม่ครบหรือชื่อไม่ตรง", {
       type: "warning",
       description: "กรุณาเลือกชื่อพนักงานจากรายการค้นหาและระบุทะเบียนให้ครบทุกคัน"
     });
-    return;
   }
 
   const dupDrivers = units.map((u) => u.driver).filter((v, i, a) => a.indexOf(v) !== i);
   if (dupDrivers.length) {
-    showToast("เลือกพนักงานซ้ำ", { type: "warning", description: `มีพนักงานซ้ำในใบงาน: ${dupDrivers.join(", ")}` });
-    return;
+    return showToast("เลือกพนักงานซ้ำ", { type: "warning", description: `มีพนักงานซ้ำ: ${dupDrivers.join(", ")}` });
   }
 
   const cargoSummary = document.getElementById("dpCargoSummary").value.trim()
@@ -880,8 +877,6 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
   const payload = {
     workDate: document.getElementById("dpWorkDate").value,
     jobCode,
-    fuelRate: document.getElementById("dpFuelRate").value.trim(),
-    jobMoney: document.getElementById("dpJobMoney").value.trim(),
     cargo: cargoSummary,
     driver: units[0].driver,
     plate: units[0].plate,
@@ -890,9 +885,8 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
     updatedAt: serverTimestamp()
   };
 
-  if (editId) {
-    await updateDoc(doc(db, "dispatches", editId), payload);
-  } else {
+  if (editId) await updateDoc(doc(db, "dispatches", editId), payload);
+  else {
     await addDoc(collection(db, "dispatches"), {
       ...payload,
       orderDate: new Date().toISOString().slice(0, 10),
@@ -929,9 +923,7 @@ document.querySelectorAll(".vfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     vehicleFilter = btn.dataset.vfilter;
     document.querySelectorAll(".vfilter-btn").forEach((b) => {
-      b.className = b === btn
-        ? "vfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white"
-        : "vfilter-btn px-3 py-1.5 rounded-xl surface-subtle";
+      b.className = b === btn ? "vfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "vfilter-btn px-3 py-1.5 rounded-xl surface-subtle";
     });
     renderVehicles();
   };
@@ -958,9 +950,7 @@ function renderVehicles() {
       </div>
       ${canOperate() ? `
         <select onchange="updateVehicleStatus('${esc(v.id)}', this.value)" class="surface-card w-full rounded-xl px-3 py-2 text-xs">
-          ${Object.entries(VEHICLE_LABELS).map(([k, label]) =>
-            `<option value="${k}" ${v.status === k ? "selected" : ""}>${label}</option>`
-          ).join("")}
+          ${Object.entries(VEHICLE_LABELS).map(([k, label]) => `<option value="${k}" ${v.status === k ? "selected" : ""}>${label}</option>`).join("")}
         </select>
         <div class="flex gap-2">
           <button onclick="editVehicle('${esc(v.id)}')" class="flex-1 py-1.5 rounded-xl border border-[var(--border-soft)] text-xs">แก้ไขรถ</button>
@@ -988,7 +978,6 @@ window.editVehicle = async (id) => {
       <input id="swBrand" class="swal2-input" placeholder="ยี่ห้อ" value="${esc(v.brand || "")}">
       <input id="swDriver" class="swal2-input" placeholder="ผู้รับผิดชอบ" value="${esc(v.driverName || "")}">
     `,
-    focusConfirm: false,
     showCancelButton: true,
     preConfirm: () => ({
       plate: document.getElementById("swPlate").value.trim(),
@@ -996,7 +985,7 @@ window.editVehicle = async (id) => {
       driverName: document.getElementById("swDriver").value.trim()
     })
   });
-  if (!formValues || !formValues.plate) return;
+  if (!formValues?.plate) return;
   await updateDoc(doc(db, "vehicles", id), formValues);
   showToast("อัปเดตข้อมูลรถแล้ว", { type: "success" });
 };
@@ -1023,9 +1012,7 @@ document.querySelectorAll(".dfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     driverFilter = btn.dataset.dfilter;
     document.querySelectorAll(".dfilter-btn").forEach((b) => {
-      b.className = b === btn
-        ? "dfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white"
-        : "dfilter-btn px-3 py-1.5 rounded-xl surface-subtle";
+      b.className = b === btn ? "dfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "dfilter-btn px-3 py-1.5 rounded-xl surface-subtle";
     });
     renderDriversStatus();
   };
@@ -1033,13 +1020,11 @@ document.querySelectorAll(".dfilter-btn").forEach((btn) => {
 
 const driverSearchInput = document.getElementById("driverSearchInput");
 const btnClearDriverSearch = document.getElementById("btnClearDriverSearch");
-
 driverSearchInput.oninput = (e) => {
   driverSearch = e.target.value.trim().toLowerCase();
   btnClearDriverSearch.classList.toggle("hidden", !driverSearch);
   renderDriversStatus();
 };
-
 btnClearDriverSearch.onclick = () => {
   driverSearchInput.value = "";
   driverSearch = "";
@@ -1101,8 +1086,7 @@ window.openDriverManage = (id) => {
 document.getElementById("driverManageForm").onsubmit = async (e) => {
   e.preventDefault();
   if (!canOperate()) return;
-  const id = document.getElementById("dmDriverId").value;
-  await updateDoc(doc(db, "drivers", id), {
+  await updateDoc(doc(db, "drivers", document.getElementById("dmDriverId").value), {
     status: document.getElementById("dmStatus").value,
     note: document.getElementById("dmNote").value.trim()
   });
@@ -1115,21 +1099,14 @@ document.getElementById("driverManageForm").onsubmit = async (e) => {
 // ---------------------------------------------------------------------------
 document.getElementById("addFleetForm").onsubmit = async (e) => {
   e.preventDefault();
-  if (!canOperate()) {
-    showToast("ไม่มีสิทธิ์", { type: "warning", description: "เฉพาะ Planner หรือ Admin เท่านั้น" });
-    return;
-  }
+  if (!canOperate()) return showToast("ไม่มีสิทธิ์", { type: "warning" });
   const name = document.getElementById("fleetName").value.trim();
   const phone = document.getElementById("fleetPhone").value.trim();
   const brand = document.getElementById("fleetBrand").value.trim();
   const plate = document.getElementById("fleetPlate").value.trim();
 
-  const dRef = await addDoc(collection(db, "drivers"), {
-    name, phone, brand, plate, note: "", status: "available"
-  });
-  await addDoc(collection(db, "vehicles"), {
-    plate, brand, driverName: name, driverId: dRef.id, status: "available"
-  });
+  const dRef = await addDoc(collection(db, "drivers"), { name, phone, brand, plate, note: "", status: "available" });
+  await addDoc(collection(db, "vehicles"), { plate, brand, driverName: name, driverId: dRef.id, status: "available" });
 
   e.target.reset();
   showToast("เพิ่มรายชื่อเรียบร้อย", { type: "success" });
@@ -1188,16 +1165,11 @@ document.getElementById("fleetEditForm").onsubmit = async (e) => {
     plate: document.getElementById("fePlate").value.trim()
   };
   await updateDoc(doc(db, "drivers", id), payload);
-
-  const linkedVehicles = vehicles.filter((v) => v.driverId === id);
   await Promise.allSettled(
-    linkedVehicles.map((v) => updateDoc(doc(db, "vehicles", v.id), {
-      driverName: payload.name,
-      brand: payload.brand,
-      plate: payload.plate
+    vehicles.filter((v) => v.driverId === id).map((v) => updateDoc(doc(db, "vehicles", v.id), {
+      driverName: payload.name, brand: payload.brand, plate: payload.plate
     }))
   );
-
   document.getElementById("fleetEditModal").classList.add("hidden");
   showToast("แก้ไขข้อมูลเรียบร้อย", { type: "success" });
 };
@@ -1218,7 +1190,149 @@ window.deleteDriver = async (id) => {
 };
 
 // ---------------------------------------------------------------------------
-// 11) Admin User Role Management
+// 11) TAB 5: Master Data (Job Code / สถานที่ / หาง)
+// ---------------------------------------------------------------------------
+document.getElementById("addMasterJobForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!canOperate()) return showToast("ไม่มีสิทธิ์", { type: "warning" });
+  await addDoc(collection(db, "master_jobs"), {
+    code: document.getElementById("mjCode").value.trim(),
+    customer: document.getElementById("mjCustomer").value.trim(),
+    defaultLocation: document.getElementById("mjDefaultLoc").value.trim(),
+    createdAt: serverTimestamp()
+  });
+  e.target.reset();
+  showToast("เพิ่ม Job Code แล้ว", { type: "success" });
+};
+
+function renderMasterJobs() {
+  document.getElementById("masterJobsBody").innerHTML = masterJobs.map((j) => `
+    <tr>
+      <td class="px-3 py-2.5 font-semibold text-teal-600 dark:text-teal-300">${esc(j.code)}</td>
+      <td class="px-3 py-2.5">${esc(j.customer || "-")}</td>
+      <td class="px-3 py-2.5">${esc(j.defaultLocation || "-")}</td>
+      <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+        ${canOperate() ? `
+          <button onclick="editMasterItem('master_jobs','${esc(j.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_jobs','${esc(j.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+        ` : "-"}
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="4" class="px-3 py-5 text-center text-muted">ยังไม่มีข้อมูล Job Code</td></tr>`;
+}
+
+document.getElementById("addMasterLocationForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!canOperate()) return showToast("ไม่มีสิทธิ์", { type: "warning" });
+  await addDoc(collection(db, "master_locations"), {
+    name: document.getElementById("mlName").value.trim(),
+    type: document.getElementById("mlType").value.trim(),
+    note: document.getElementById("mlNote").value.trim(),
+    createdAt: serverTimestamp()
+  });
+  e.target.reset();
+  showToast("เพิ่มสถานที่แล้ว", { type: "success" });
+};
+
+function renderMasterLocations() {
+  document.getElementById("masterLocationsBody").innerHTML = masterLocations.map((l) => `
+    <tr>
+      <td class="px-3 py-2.5 font-medium">${esc(l.name)}</td>
+      <td class="px-3 py-2.5">${esc(l.type || "-")}</td>
+      <td class="px-3 py-2.5">${esc(l.note || "-")}</td>
+      <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+        ${canOperate() ? `
+          <button onclick="editMasterItem('master_locations','${esc(l.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_locations','${esc(l.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+        ` : "-"}
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="4" class="px-3 py-5 text-center text-muted">ยังไม่มีข้อมูลสถานที่</td></tr>`;
+}
+
+document.getElementById("addMasterTrailerForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!canOperate()) return showToast("ไม่มีสิทธิ์", { type: "warning" });
+  await addDoc(collection(db, "master_trailers"), {
+    plate: document.getElementById("mtPlate").value.trim(),
+    type: document.getElementById("mtType").value.trim(),
+    note: document.getElementById("mtNote").value.trim(),
+    createdAt: serverTimestamp()
+  });
+  e.target.reset();
+  showToast("เพิ่มข้อมูลหางแล้ว", { type: "success" });
+};
+
+function renderMasterTrailers() {
+  document.getElementById("masterTrailersBody").innerHTML = masterTrailers.map((t) => `
+    <tr>
+      <td class="px-3 py-2.5 font-medium">${esc(t.plate)}</td>
+      <td class="px-3 py-2.5">${esc(t.type || "-")}</td>
+      <td class="px-3 py-2.5">${esc(t.note || "-")}</td>
+      <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+        ${canOperate() ? `
+          <button onclick="editMasterItem('master_trailers','${esc(t.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_trailers','${esc(t.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+        ` : "-"}
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="4" class="px-3 py-5 text-center text-muted">ยังไม่มีข้อมูลหาง</td></tr>`;
+}
+
+window.editMasterItem = async (colName, id) => {
+  if (!canOperate()) return;
+  const pool = colName === "master_jobs" ? masterJobs : colName === "master_locations" ? masterLocations : masterTrailers;
+  const cur = pool.find((x) => x.id === id);
+  if (!cur) return;
+
+  const isJob = colName === "master_jobs";
+  const f1 = isJob ? cur.code : cur.name || cur.plate;
+  const f2 = isJob ? cur.customer : cur.type;
+  const f3 = isJob ? cur.defaultLocation : cur.note;
+
+  const { value } = await Swal.fire({
+    title: "แก้ไขข้อมูล",
+    html: `
+      <input id="mEd1" class="swal2-input" value="${esc(f1 || "")}" placeholder="${isJob ? "Job Code" : "ชื่อ/สเปกหาง"}">
+      <input id="mEd2" class="swal2-input" value="${esc(f2 || "")}" placeholder="${isJob ? "ชื่อลูกค้า" : "ประเภท"}">
+      <input id="mEd3" class="swal2-input" value="${esc(f3 || "")}" placeholder="${isJob ? "สถานที่อ้างอิง" : "หมายเหตุ"}">
+    `,
+    showCancelButton: true,
+    preConfirm: () => ({
+      v1: document.getElementById("mEd1").value.trim(),
+      v2: document.getElementById("mEd2").value.trim(),
+      v3: document.getElementById("mEd3").value.trim()
+    })
+  });
+  if (!value?.v1) return;
+
+  const payload = isJob
+    ? { code: value.v1, customer: value.v2, defaultLocation: value.v3 }
+    : colName === "master_locations"
+      ? { name: value.v1, type: value.v2, note: value.v3 }
+      : { plate: value.v1, type: value.v2, note: value.v3 };
+
+  await updateDoc(doc(db, colName, id), payload);
+  showToast("อัปเดตข้อมูลแล้ว", { type: "success" });
+};
+
+window.deleteMasterItem = async (colName, id) => {
+  if (!canOperate()) return;
+  const choice = await openChoiceDialog({
+    badge: "ลบข้อมูลตั้งต้น",
+    title: "ยืนยันการลบรายการนี้?",
+    choices: [
+      { value: "cancel", label: "ยกเลิก", variant: "ghost" },
+      { value: "delete", label: "ลบ", variant: "danger" }
+    ]
+  });
+  if (choice !== "delete") return;
+  await deleteDoc(doc(db, colName, id));
+  showToast("ลบข้อมูลแล้ว", { type: "success" });
+};
+
+// ---------------------------------------------------------------------------
+// 12) Admin User Role Management
 // ---------------------------------------------------------------------------
 document.getElementById("saveUserRoleForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -1232,12 +1346,8 @@ document.getElementById("saveUserRoleForm").onsubmit = async (e) => {
   const existing = await getDoc(ref);
   const payload = { username, role, active: true };
 
-  if (password) {
-    payload.passwordHash = await sha256(password);
-  } else if (!existing.exists()) {
-    showToast("กรุณากรอกรหัสผ่าน", { type: "warning", description: "การสร้างผู้ใช้ใหม่ต้องระบุรหัสผ่านด้วย" });
-    return;
-  }
+  if (password) payload.passwordHash = await sha256(password);
+  else if (!existing.exists()) return showToast("กรุณากรอกรหัสผ่าน", { type: "warning" });
 
   await setDoc(ref, payload, { merge: true });
   e.target.reset();
@@ -1270,7 +1380,7 @@ window.toggleUserActive = async (id, nextActive) => {
 };
 
 // ---------------------------------------------------------------------------
-// 12) Export Excel (SheetJS Fallback + Auto Column Width)
+// 13) Export Excel
 // ---------------------------------------------------------------------------
 async function ensureXLSX() {
   if (typeof window.XLSX !== "undefined") return window.XLSX;
@@ -1282,15 +1392,11 @@ async function ensureXLSX() {
     try {
       await new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = reject;
+        s.src = src; s.onload = resolve; s.onerror = reject;
         document.head.appendChild(s);
       });
       if (typeof window.XLSX !== "undefined") return window.XLSX;
-    } catch (_) {
-      // ลองแหล่งสำรองถัดไป
-    }
+    } catch (_) {}
   }
   return null;
 }
@@ -1299,19 +1405,14 @@ function buildSheetWithCols(XLSX, rows, fallbackHeaders) {
   const safeRows = rows.length ? rows : [fallbackHeaders];
   const ws = XLSX.utils.json_to_sheet(safeRows);
   const keys = Object.keys(safeRows[0] || {});
-  ws["!cols"] = keys.map((k) => ({
-    wch: Math.min(42, Math.max(14, k.length + 6))
-  }));
+  ws["!cols"] = keys.map((k) => ({ wch: Math.min(44, Math.max(14, k.length + 6)) }));
   return ws;
 }
 
 document.getElementById("btnExportExcel").onclick = async () => {
   try {
     const XLSX = await ensureXLSX();
-    if (!XLSX) {
-      showToast("ส่งออกไม่สำเร็จ", { type: "error", description: "ไม่สามารถโหลดไลบรารี Excel ได้" });
-      return;
-    }
+    if (!XLSX) return showToast("ส่งออกไม่สำเร็จ", { type: "error", description: "โหลด SheetJS ไม่ได้" });
 
     const wb = XLSX.utils.book_new();
 
@@ -1321,8 +1422,6 @@ document.getElementById("btnExportExcel").onclick = async () => {
         JobCode: d.jobCode || d.job || "",
         OrderDate: formatThaiDate(d.createdAt || d.orderDate || d.date),
         WorkDate: formatThaiDate(d.workDate || d.date),
-        FuelRate: d.fuelRate || "",
-        JobMoney: d.jobMoney || "",
         CargoSummary: d.cargo || d.note || "",
         UnitCount: units.length,
         Drivers: units.map((u) => u.driver).join(", "),
@@ -1338,50 +1437,20 @@ document.getElementById("btnExportExcel").onclick = async () => {
       Driver: u.driver || "",
       Plate: u.plate || "",
       Trailer: u.trailer || "",
+      Pickup: u.pickup || "",
+      Dropoff: u.dropoff || "",
+      FuelRate: u.fuelRate || "",
+      JobMoney: u.jobMoney || "",
       Cargo: u.cargo || ""
     })));
 
-    const vehicleRows = vehicles.map((v) => ({
-      Plate: v.plate || "",
-      Brand: v.brand || "",
-      DriverName: v.driverName || "",
-      Status: VEHICLE_LABELS[v.status] || v.status || "available"
-    }));
-
-    const driverRows = drivers.map((d) => ({
-      Name: d.name || "",
-      Phone: d.phone || "",
-      Brand: d.brand || "",
-      Plate: d.plate || "",
-      Status: DRIVER_LABELS[d.status] || d.status || "available",
-      Note: d.note || ""
-    }));
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildSheetWithCols(XLSX, dispatchSummary, {
-        JobCode: "", OrderDate: "", WorkDate: "", FuelRate: "", JobMoney: "",
-        CargoSummary: "", UnitCount: 0, Drivers: "", Plates: "", CreatedBy: ""
-      }),
-      "Dispatches_Summary"
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildSheetWithCols(XLSX, dispatchUnits, {
-        JobCode: "", WorkDate: "", UnitNo: "", Driver: "", Plate: "", Trailer: "", Cargo: ""
-      }),
-      "Dispatch_Units"
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildSheetWithCols(XLSX, vehicleRows, { Plate: "", Brand: "", DriverName: "", Status: "" }),
-      "Vehicles"
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildSheetWithCols(XLSX, driverRows, { Name: "", Phone: "", Brand: "", Plate: "", Status: "", Note: "" }),
-      "Drivers"
-    );
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchSummary, { JobCode: "", OrderDate: "", WorkDate: "", CargoSummary: "", UnitCount: 0, Drivers: "", Plates: "", CreatedBy: "" }), "Dispatches_Summary");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchUnits, { JobCode: "", WorkDate: "", UnitNo: "", Driver: "", Plate: "", Trailer: "", Pickup: "", Dropoff: "", FuelRate: "", JobMoney: "", Cargo: "" }), "Dispatch_Units");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, vehicles.map((v) => ({ Plate: v.plate || "", Brand: v.brand || "", DriverName: v.driverName || "", Status: VEHICLE_LABELS[v.status] || v.status || "available" })), { Plate: "", Brand: "", DriverName: "", Status: "" }), "Vehicles");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, drivers.map((d) => ({ Name: d.name || "", Phone: d.phone || "", Brand: d.brand || "", Plate: d.plate || "", Status: DRIVER_LABELS[d.status] || d.status || "available", Note: d.note || "" })), { Name: "", Phone: "", Brand: "", Plate: "", Status: "", Note: "" }), "Drivers");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterJobs.map((j) => ({ JobCode: j.code || "", Customer: j.customer || "", DefaultLocation: j.defaultLocation || "" })), { JobCode: "", Customer: "", DefaultLocation: "" }), "Master_Jobs");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterLocations.map((l) => ({ Location: l.name || "", Type: l.type || "", Note: l.note || "" })), { Location: "", Type: "", Note: "" }), "Master_Locations");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterTrailers.map((t) => ({ Trailer: t.plate || "", Type: t.type || "", Note: t.note || "" })), { Trailer: "", Type: "", Note: "" }), "Master_Trailers");
 
     const filename = `fleet-report-${new Date().toISOString().slice(0, 10)}.xlsx`;
     XLSX.writeFile(wb, filename);
@@ -1392,11 +1461,12 @@ document.getElementById("btnExportExcel").onclick = async () => {
 };
 
 // ---------------------------------------------------------------------------
-// 13) Boot
+// 14) Boot
 // ---------------------------------------------------------------------------
 try {
   const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
   if (saved?.username) applySession(saved, false);
+  else applySession(null, false);
 } catch (_) {
   applySession(null, false);
 }
