@@ -48,6 +48,107 @@ const esc = (v = "") => String(v)
 
 const canOperate = () => ["planner", "admin"].includes(currentRole);
 
+// ---------------------------------------------------------------------------
+// 1) UI Helpers: Toast & Choice Dialog
+// ---------------------------------------------------------------------------
+function showToast(message, { type = "info", description = "", duration = 2600 } = {}) {
+  let stack = document.getElementById("fleetToastStack");
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.id = "fleetToastStack";
+    stack.className = "fixed bottom-4 right-4 z-[90] flex flex-col gap-2 w-[min(360px,92vw)] pointer-events-none";
+    document.body.appendChild(stack);
+  }
+
+  const palette = {
+    success: "border-emerald-500/40 bg-white/95 dark:bg-slate-900/95 text-emerald-700 dark:text-emerald-300",
+    error:   "border-rose-500/40 bg-white/95 dark:bg-slate-900/95 text-rose-700 dark:text-rose-300",
+    warning: "border-amber-500/40 bg-white/95 dark:bg-slate-900/95 text-amber-700 dark:text-amber-300",
+    info:    "border-teal-500/40 bg-white/95 dark:bg-slate-900/95 text-teal-700 dark:text-teal-300"
+  };
+
+  const el = document.createElement("div");
+  el.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-xl backdrop-blur transition-all duration-200 ${palette[type] || palette.info}`;
+  el.innerHTML = `
+    <div class="flex items-start justify-between gap-3">
+      <div class="text-sm font-bold leading-snug">${esc(message)}</div>
+      <button type="button" class="text-xs opacity-70 hover:opacity-100" aria-label="ปิด">✕</button>
+    </div>
+    ${description ? `<div class="mt-1 text-xs text-slate-600 dark:text-slate-300">${esc(description)}</div>` : ""}
+  `;
+
+  const remove = () => {
+    el.classList.add("opacity-0", "translate-y-2");
+    setTimeout(() => el.remove(), 180);
+  };
+  el.querySelector("button").onclick = remove;
+  stack.appendChild(el);
+
+  if (duration > 0) setTimeout(remove, duration);
+}
+
+function openChoiceDialog({
+  title,
+  message = "",
+  badge = "",
+  choices = [
+    { value: "cancel", label: "ยกเลิก", variant: "ghost" },
+    { value: "confirm", label: "ยืนยัน", variant: "primary" }
+  ]
+}) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4";
+
+    const variantClass = {
+      primary: "bg-teal-600 hover:bg-teal-500 text-white",
+      danger:  "bg-rose-600 hover:bg-rose-500 text-white",
+      warning: "bg-amber-500 hover:bg-amber-400 text-slate-950",
+      ghost:   "bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100"
+    };
+
+    backdrop.innerHTML = `
+      <div class="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            ${badge ? `<span class="inline-block mb-1.5 rounded-full bg-teal-500/15 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:text-teal-300">${esc(badge)}</span>` : ""}
+            <h3 class="text-lg font-extrabold leading-snug">${esc(title)}</h3>
+          </div>
+          <button type="button" data-close-dialog class="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+        </div>
+        ${message ? `<p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">${esc(message)}</p>` : ""}
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          ${choices.map((c, i) => `
+            <button type="button" data-choice="${esc(c.value)}" class="px-4 py-2.5 rounded-xl text-sm font-semibold transition ${variantClass[c.variant || (i === choices.length - 1 ? "primary" : "ghost")]}">
+              ${esc(c.label)}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    const cleanup = (val) => {
+      document.removeEventListener("keydown", onKey);
+      backdrop.remove();
+      resolve(val);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(null);
+    };
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.closest("[data-close-dialog]")) cleanup(null);
+      const btn = e.target.closest("[data-choice]");
+      if (btn) cleanup(btn.dataset.choice);
+    });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(backdrop);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 2) Auth & Formatting Helpers
+// ---------------------------------------------------------------------------
 async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text)));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -80,7 +181,9 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// Theme Switcher (รองรับ system แบบเรียลไทม์)
+// ---------------------------------------------------------------------------
+// 3) Theme Switcher (Realtime System Support)
+// ---------------------------------------------------------------------------
 const systemThemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
 
 function applyTheme(mode) {
@@ -111,7 +214,9 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
 });
 applyTheme(localStorage.getItem("fleet_theme") || "system");
 
-// Desktop / Mobile View
+// ---------------------------------------------------------------------------
+// 4) Layout Controls: Desktop / Mobile, Tabs, Modals
+// ---------------------------------------------------------------------------
 const btnDesktop = document.getElementById("btnViewDesktop");
 const btnMobile = document.getElementById("btnViewMobile");
 btnDesktop.onclick = () => {
@@ -127,7 +232,6 @@ btnMobile.onclick = () => {
   btnDesktop.className = "px-2.5 py-1.5 rounded-lg";
 };
 
-// Tabs
 document.querySelectorAll(".nav-tab").forEach((tab) => {
   tab.onclick = () => {
     document.querySelectorAll(".nav-tab").forEach((t) => {
@@ -141,14 +245,13 @@ document.querySelectorAll(".nav-tab").forEach((tab) => {
   };
 });
 
-// Modals
 document.querySelectorAll("[data-close]").forEach((btn) => {
   btn.onclick = () => document.getElementById(btn.dataset.close)?.classList.add("hidden");
 });
 
 function openDispatchModal(existingItem = null) {
   if (!canOperate()) {
-    Swal.fire("ไม่มีสิทธิ์", "เฉพาะผู้ใช้งานตำแหน่ง Planner หรือ Admin เท่านั้น", "warning");
+    showToast("ไม่มีสิทธิ์ใช้งาน", { type: "warning", description: "เฉพาะ Planner หรือ Admin เท่านั้น" });
     return;
   }
   const form = document.getElementById("dispatchForm");
@@ -184,14 +287,16 @@ document.getElementById("btnOpenAdminUsers").onclick = () => {
   document.getElementById("adminUsersModal").classList.remove("hidden");
 };
 
-// Realtime Subscriptions
+// ---------------------------------------------------------------------------
+// 5) Session & Firestore Realtime Subscriptions
+// ---------------------------------------------------------------------------
 let unsubs = [];
 function clearSubscriptions() {
   unsubs.forEach((fn) => fn());
   unsubs = [];
 }
 
-function applySession(session, showToast = false) {
+function applySession(session, showToastNotice = false) {
   clearSubscriptions();
   currentSession = session;
 
@@ -219,13 +324,10 @@ function applySession(session, showToast = false) {
   renderDriversStatus();
   renderFleet();
 
-  if (showToast) {
-    Swal.fire({
-      icon: "success",
-      title: "เข้าสู่ระบบแล้ว",
-      text: `${session.username} • ตำแหน่ง: ${ROLE_LABELS[currentRole]}`,
-      timer: 1500,
-      showConfirmButton: false
+  if (showToastNotice) {
+    showToast("เข้าสู่ระบบแล้ว", {
+      type: "success",
+      description: `${session.username} • ตำแหน่ง: ${ROLE_LABELS[currentRole]}`
     });
   }
 }
@@ -238,13 +340,13 @@ document.getElementById("loginForm").onsubmit = async (e) => {
   try {
     const snap = await getDoc(doc(db, "users", username));
     if (!snap.exists()) {
-      Swal.fire("เข้าสู่ระบบไม่สำเร็จ", "ไม่พบ Username นี้ในระบบ", "error");
+      showToast("เข้าสู่ระบบไม่สำเร็จ", { type: "error", description: "ไม่พบ Username นี้ในระบบ" });
       return;
     }
     const u = snap.data();
     const isActive = u.active === false || String(u.active).toLowerCase() === "false" ? false : true;
     if (!isActive) {
-      Swal.fire("บัญชีถูกระงับ", "กรุณาติดต่อผู้ดูแลระบบ", "warning");
+      showToast("บัญชีถูกระงับ", { type: "warning", description: "กรุณาติดต่อผู้ดูแลระบบ" });
       return;
     }
 
@@ -252,7 +354,7 @@ document.getElementById("loginForm").onsubmit = async (e) => {
     const validHash = u.passwordHash && u.passwordHash === inputHash;
     const validPlain = !u.passwordHash && u.password && String(u.password) === password;
     if (!validHash && !validPlain) {
-      Swal.fire("เข้าสู่ระบบไม่สำเร็จ", "Username หรือรหัสผ่านไม่ถูกต้อง", "error");
+      showToast("เข้าสู่ระบบไม่สำเร็จ", { type: "error", description: "Username หรือรหัสผ่านไม่ถูกต้อง" });
       return;
     }
 
@@ -263,13 +365,23 @@ document.getElementById("loginForm").onsubmit = async (e) => {
     e.target.reset();
     applySession({ username: u.username || username, role: u.role || "viewer" }, true);
   } catch (err) {
-    Swal.fire("เชื่อมต่อฐานข้อมูลไม่ได้", err.message, "error");
+    showToast("เชื่อมต่อฐานข้อมูลไม่ได้", { type: "error", description: err.message });
   }
 };
 
-document.getElementById("btnLogout").onclick = () => {
+document.getElementById("btnLogout").onclick = async () => {
+  const choice = await openChoiceDialog({
+    badge: "ยืนยันการทำรายการ",
+    title: "ออกจากระบบหรือไม่?",
+    message: "เซสชันปัจจุบันจะถูกปิดและต้องล็อกอินใหม่เพื่อเข้าใช้งาน",
+    choices: [
+      { value: "stay", label: "อยู่ต่อ", variant: "ghost" },
+      { value: "logout", label: "ออกจากระบบ", variant: "danger" }
+    ]
+  });
+  if (choice !== "logout") return;
   applySession(null, false);
-  Swal.fire({ icon: "info", title: "ออกจากระบบแล้ว", timer: 1200, showConfirmButton: false });
+  showToast("ออกจากระบบแล้ว", { type: "info" });
 };
 
 function startRealtimeListeners(isAdmin) {
@@ -330,6 +442,9 @@ function syncDriverFilter() {
   sel.value = cur;
 }
 
+// ---------------------------------------------------------------------------
+// 6) Multi-unit Dispatch Form
+// ---------------------------------------------------------------------------
 function resetDispatchUnits() {
   const wrap = document.getElementById("dispatchUnitsWrap");
   wrap.innerHTML = "";
@@ -428,7 +543,9 @@ function addDispatchUnitRow(prefill = {}) {
 
 document.getElementById("btnAddDispatchUnit").onclick = () => addDispatchUnitRow();
 
-// TAB 1: รายการสั่งงานล่าสุด
+// ---------------------------------------------------------------------------
+// 7) TAB 1: Dispatches & Detail Modal
+// ---------------------------------------------------------------------------
 document.getElementById("dispatchSearch").oninput = renderDispatches;
 document.getElementById("dispatchDriverFilter").onchange = renderDispatches;
 document.getElementById("btnToggleShowAllDispatches").onclick = (e) => {
@@ -530,115 +647,144 @@ window.editDispatchById = (id) => {
 window.deleteDispatchById = async (id) => {
   if (!canOperate()) return;
   const item = dispatches.find((d) => d.id === id);
-  const confirmDel = await Swal.fire({
-    title: "ยืนยันการลบใบสั่งงานนี้?",
-    text: item?.jobCode || item?.job || id,
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "ลบ",
-    cancelButtonText: "ยกเลิก"
+  const action = await openChoiceDialog({
+    badge: "ลบใบสั่งงาน",
+    title: `ยืนยันการลบ ${item?.jobCode || item?.job || id}?`,
+    message: "เลือกวิธีดำเนินการหลังลบใบงานออกจากระบบ",
+    choices: [
+      { value: "cancel", label: "ยกเลิก", variant: "ghost" },
+      { value: "delete_only", label: "ลบอย่างเดียว", variant: "warning" },
+      { value: "delete_release", label: "ลบและคืนสถานะว่าง", variant: "danger" }
+    ]
   });
-  if (!confirmDel.isConfirmed) return;
+
+  if (!action || action === "cancel") return;
+
   await deleteDoc(doc(db, "dispatches", id));
-  Swal.fire({ icon: "success", title: "ลบใบสั่งงานแล้ว", timer: 1100, showConfirmButton: false });
+
+  if (action === "delete_release" && item) {
+    const units = getDispatchUnits(item);
+    const tasks = [];
+    units.forEach((u) => {
+      const drv = drivers.find((d) => d.name === u.driver);
+      if (drv) tasks.push(updateDoc(doc(db, "drivers", drv.id), { status: "available", note: "" }));
+      const veh = vehicles.find((v) => v.plate === u.plate);
+      if (veh) tasks.push(updateDoc(doc(db, "vehicles", veh.id), { status: "available" }));
+    });
+    await Promise.allSettled(tasks);
+  }
+
+  showToast("ลบใบสั่งงานแล้ว", {
+    type: "success",
+    description: action === "delete_release" ? "คืนสถานะรถและคนขับเป็นว่างแล้ว" : ""
+  });
 };
 
-window.openDispatchDetail = (id) => {
+window.openDispatchDetail = async (id) => {
   const item = dispatches.find((d) => d.id === id);
   if (!item) return;
   const units = getDispatchUnits(item);
   const jobCode = esc(item.jobCode || item.job || "-");
 
   const unitCards = units.map((u, i) => `
-    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-4 space-y-2 shadow-sm">
-      <div class="flex items-center justify-between gap-2">
-        <span class="inline-flex items-center gap-2 text-base font-bold text-teal-700 dark:text-teal-300">
-          <span class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-sm">คันที่ ${i + 1}</span>
-          ${esc(u.driver || "-")}
-        </span>
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-3.5 space-y-2">
+      <div class="flex items-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-300">
+        <span class="px-2 py-0.5 rounded-lg bg-teal-500/15 text-xs">คันที่ ${i + 1}</span>
+        <span>${esc(u.driver || "-")}</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm pt-1">
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 px-3 py-2">
-          <span class="text-slate-500 dark:text-slate-400">ทะเบียนหัวลาก:</span>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">
+          <span class="text-slate-500 dark:text-slate-400">หัวลาก:</span>
           <strong class="ml-1 text-slate-900 dark:text-white">${esc(u.plate || "-")}</strong>
         </div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 px-3 py-2">
-          <span class="text-slate-500 dark:text-slate-400">ทะเบียนหาง:</span>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">
+          <span class="text-slate-500 dark:text-slate-400">หาง:</span>
           <strong class="ml-1 text-slate-900 dark:text-white">${esc(u.trailer || "-")}</strong>
         </div>
       </div>
-      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-sm">
-        <span class="text-slate-500 dark:text-slate-400">สินค้าที่ขนส่ง:</span>
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs">
+        <span class="text-slate-500 dark:text-slate-400">สินค้า:</span>
         <strong class="ml-1 text-slate-900 dark:text-slate-100">${esc(u.cargo || "-")}</strong>
       </div>
     </div>
   `).join("");
 
-  Swal.fire({
-    width: "min(760px, 95vw)",
-    padding: "1.5rem",
-    customClass: {
-      popup: "rounded-3xl bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl",
-      title: "!text-left !m-0 !p-0",
-      actions: "!mt-5 !gap-2.5 !flex-wrap !justify-end",
-      confirmButton: "!px-5 !py-2.5 !rounded-xl !text-sm !font-semibold !bg-slate-200 !text-slate-800 dark:!bg-slate-700 dark:!text-slate-100",
-      denyButton: "!px-5 !py-2.5 !rounded-xl !text-sm !font-semibold !bg-amber-500 !text-slate-950",
-      cancelButton: "!px-5 !py-2.5 !rounded-xl !text-sm !font-semibold !bg-rose-600 !text-white"
-    },
-    title: `
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700">
+  const backdrop = document.createElement("div");
+  backdrop.className = "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4";
+  backdrop.innerHTML = `
+    <div class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">รายละเอียดใบสั่งงาน</p>
-          <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">${jobCode}</h3>
+          <p class="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">รายละเอียดใบสั่งงาน</p>
+          <h3 class="text-2xl font-extrabold mt-0.5">${jobCode}</h3>
         </div>
-        <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300">
-          ${units.length} คัน
-        </span>
-      </div>
-    `,
-    showDenyButton: canOperate(),
-    showCancelButton: canOperate(),
-    confirmButtonText: "ปิดหน้าต่าง",
-    denyButtonText: "แก้ไขใบงาน",
-    cancelButtonText: "ลบใบงาน",
-    html: `
-      <div class="text-left space-y-4 pt-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
-            <div class="text-xs text-slate-500 dark:text-slate-400">วันที่สั่งงาน</div>
-            <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</div>
-          </div>
-          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
-            <div class="text-xs text-slate-500 dark:text-slate-400">วันที่ของงาน</div>
-            <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.workDate || item.date))}</div>
-          </div>
-          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
-            <div class="text-xs text-slate-500 dark:text-slate-400">เรทน้ำมัน</div>
-            <div class="text-base font-bold mt-0.5">${esc(item.fuelRate || "-")}</div>
-          </div>
-          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
-            <div class="text-xs text-slate-500 dark:text-slate-400">เงินติดใบงาน</div>
-            <div class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">${esc(formatMoney(item.jobMoney))}</div>
-          </div>
-        </div>
-
-        <div class="rounded-2xl bg-teal-500/10 border border-teal-500/25 px-4 py-3">
-          <div class="text-xs font-semibold text-teal-700 dark:text-teal-300">สินค้าที่ขนส่ง (สรุปรวม)</div>
-          <div class="text-base font-bold text-slate-900 dark:text-white mt-0.5">${esc(item.cargo || item.note || "-")}</div>
-        </div>
-
-        <div class="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
-          ${unitCards}
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300">${units.length} คัน</span>
+          <button type="button" data-close-detail class="rounded-lg px-2.5 py-1 text-sm text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800">✕</button>
         </div>
       </div>
-    `
-  }).then(async (res) => {
-    if (res.isDenied && canOperate()) {
-      openDispatchModal(item);
-    } else if (res.isDismissed && res.dismiss === Swal.DismissReason.cancel && canOperate()) {
-      await deleteDispatchById(id);
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">วันที่สั่งงาน</div>
+          <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">วันที่ของงาน</div>
+          <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.workDate || item.date))}</div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">เรทน้ำมัน</div>
+          <div class="text-base font-bold mt-0.5">${esc(item.fuelRate || "-")}</div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">เงินติดใบงาน</div>
+          <div class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">${esc(formatMoney(item.jobMoney))}</div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-teal-500/10 border border-teal-500/25 px-4 py-3">
+        <div class="text-xs font-semibold text-teal-700 dark:text-teal-300">สินค้าที่ขนส่ง (สรุปรวม)</div>
+        <div class="text-base font-bold mt-0.5">${esc(item.cargo || item.note || "-")}</div>
+      </div>
+
+      <div class="space-y-2.5 max-h-[38vh] overflow-y-auto pr-1">
+        ${unitCards}
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        ${canOperate() ? `
+          <button type="button" data-action="edit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold">แก้ไขใบงาน</button>
+          <button type="button" data-action="delete" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">ลบใบงาน</button>
+        ` : ""}
+        <button type="button" data-close-detail class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-100 text-sm font-semibold">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  `;
+
+  const closeDetail = () => {
+    document.removeEventListener("keydown", onKey);
+    backdrop.remove();
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") closeDetail();
+  };
+
+  backdrop.addEventListener("click", async (e) => {
+    if (e.target === backdrop || e.target.closest("[data-close-detail]")) {
+      closeDetail();
+      return;
     }
+    const actBtn = e.target.closest("[data-action]");
+    if (!actBtn) return;
+    const act = actBtn.dataset.action;
+    closeDetail();
+    if (act === "edit") openDispatchModal(item);
+    if (act === "delete") await deleteDispatchById(id);
   });
+
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(backdrop);
 };
 
 document.getElementById("dispatchForm").onsubmit = async (e) => {
@@ -654,13 +800,13 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
   }));
 
   if (!units.length || units.some((u) => !u.driver || !u.plate)) {
-    Swal.fire("ข้อมูลไม่ครบ", "กรุณาเลือกพนักงานขับรถและทะเบียนให้ครบทุกคัน", "warning");
+    showToast("ข้อมูลไม่ครบ", { type: "warning", description: "กรุณาเลือกพนักงานขับรถและทะเบียนให้ครบทุกคัน" });
     return;
   }
 
   const dupDrivers = units.map((u) => u.driver).filter((v, i, a) => a.indexOf(v) !== i);
   if (dupDrivers.length) {
-    Swal.fire("เลือกพนักงานซ้ำ", `มีพนักงานซ้ำในใบงาน: ${dupDrivers.join(", ")}`, "warning");
+    showToast("เลือกพนักงานซ้ำ", { type: "warning", description: `มีพนักงานซ้ำในใบงาน: ${dupDrivers.join(", ")}` });
     return;
   }
 
@@ -696,23 +842,21 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
     const syncTasks = [];
     units.forEach((u) => {
       const drv = drivers.find((d) => d.name === u.driver);
-      if (drv) {
-        syncTasks.push(updateDoc(doc(db, "drivers", drv.id), { status: "busy", note: `Job: ${jobCode}` }));
-      }
+      if (drv) syncTasks.push(updateDoc(doc(db, "drivers", drv.id), { status: "busy", note: `Job: ${jobCode}` }));
       const veh = vehicles.find((v) => v.plate === u.plate);
-      if (veh) {
-        syncTasks.push(updateDoc(doc(db, "vehicles", veh.id), { status: "site" }));
-      }
+      if (veh) syncTasks.push(updateDoc(doc(db, "vehicles", veh.id), { status: "site" }));
     });
     await Promise.allSettled(syncTasks);
   }
 
   e.target.reset();
   document.getElementById("dispatchModal").classList.add("hidden");
-  Swal.fire({ icon: "success", title: editId ? "อัปเดตใบสั่งงานแล้ว" : "บันทึกสั่งงานเรียบร้อย", timer: 1400, showConfirmButton: false });
+  showToast(editId ? "อัปเดตใบสั่งงานแล้ว" : "บันทึกสั่งงานเรียบร้อย", { type: "success" });
 };
 
-// TAB 2: สถานะรถ
+// ---------------------------------------------------------------------------
+// 8) TAB 2: Vehicles
+// ---------------------------------------------------------------------------
 document.getElementById("vehiclePlateSearch").oninput = (e) => {
   vehicleSearch = e.target.value.trim().toLowerCase();
   renderVehicles();
@@ -767,7 +911,7 @@ function renderVehicles() {
 window.updateVehicleStatus = async (id, status) => {
   if (!canOperate()) return;
   await updateDoc(doc(db, "vehicles", id), { status });
-  Swal.fire({ icon: "success", title: "อัปเดตสถานะรถแล้ว", timer: 1100, showConfirmButton: false });
+  showToast("อัปเดตสถานะรถแล้ว", { type: "success" });
 };
 
 window.editVehicle = async (id) => {
@@ -791,24 +935,27 @@ window.editVehicle = async (id) => {
   });
   if (!formValues || !formValues.plate) return;
   await updateDoc(doc(db, "vehicles", id), formValues);
-  Swal.fire({ icon: "success", title: "อัปเดตข้อมูลรถแล้ว", timer: 1100, showConfirmButton: false });
+  showToast("อัปเดตข้อมูลรถแล้ว", { type: "success" });
 };
 
 window.deleteVehicle = async (id) => {
   if (!canOperate()) return;
-  const res = await Swal.fire({
-    title: "ยืนยันการลบรถ?",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "ลบ",
-    cancelButtonText: "ยกเลิก"
+  const choice = await openChoiceDialog({
+    badge: "ลบข้อมูลรถ",
+    title: "ยืนยันการลบรถคันนี้?",
+    choices: [
+      { value: "cancel", label: "ยกเลิก", variant: "ghost" },
+      { value: "delete", label: "ลบรถ", variant: "danger" }
+    ]
   });
-  if (!res.isConfirmed) return;
+  if (choice !== "delete") return;
   await deleteDoc(doc(db, "vehicles", id));
-  Swal.fire({ icon: "success", title: "ลบรถเรียบร้อย", timer: 1100, showConfirmButton: false });
+  showToast("ลบรถเรียบร้อย", { type: "success" });
 };
 
-// TAB 3: สถานะพนักงานขับรถ
+// ---------------------------------------------------------------------------
+// 9) TAB 3: Drivers Status
+// ---------------------------------------------------------------------------
 document.querySelectorAll(".dfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     driverFilter = btn.dataset.dfilter;
@@ -897,14 +1044,16 @@ document.getElementById("driverManageForm").onsubmit = async (e) => {
     note: document.getElementById("dmNote").value.trim()
   });
   document.getElementById("driverManageModal").classList.add("hidden");
-  Swal.fire({ icon: "success", title: "อัปเดตสถานะเรียบร้อย", timer: 1100, showConfirmButton: false });
+  showToast("อัปเดตสถานะเรียบร้อย", { type: "success" });
 };
 
-// TAB 4: ข้อมูลทะเบียน & คนขับ
+// ---------------------------------------------------------------------------
+// 10) TAB 4: Fleet Registry
+// ---------------------------------------------------------------------------
 document.getElementById("addFleetForm").onsubmit = async (e) => {
   e.preventDefault();
   if (!canOperate()) {
-    Swal.fire("ไม่มีสิทธิ์", "เฉพาะ Planner หรือ Admin เท่านั้น", "warning");
+    showToast("ไม่มีสิทธิ์", { type: "warning", description: "เฉพาะ Planner หรือ Admin เท่านั้น" });
     return;
   }
   const name = document.getElementById("fleetName").value.trim();
@@ -920,7 +1069,7 @@ document.getElementById("addFleetForm").onsubmit = async (e) => {
   });
 
   e.target.reset();
-  Swal.fire({ icon: "success", title: "เพิ่มรายชื่อเรียบร้อย", timer: 1300, showConfirmButton: false });
+  showToast("เพิ่มรายชื่อเรียบร้อย", { type: "success" });
 };
 
 function renderFleet() {
@@ -987,24 +1136,27 @@ document.getElementById("fleetEditForm").onsubmit = async (e) => {
   );
 
   document.getElementById("fleetEditModal").classList.add("hidden");
-  Swal.fire({ icon: "success", title: "แก้ไขข้อมูลเรียบร้อย", timer: 1100, showConfirmButton: false });
+  showToast("แก้ไขข้อมูลเรียบร้อย", { type: "success" });
 };
 
 window.deleteDriver = async (id) => {
   if (!canOperate()) return;
-  const res = await Swal.fire({
+  const choice = await openChoiceDialog({
+    badge: "ลบรายชื่อ",
     title: "ยืนยันการลบรายชื่อนี้?",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "ลบ",
-    cancelButtonText: "ยกเลิก"
+    choices: [
+      { value: "cancel", label: "ยกเลิก", variant: "ghost" },
+      { value: "delete", label: "ลบรายชื่อ", variant: "danger" }
+    ]
   });
-  if (!res.isConfirmed) return;
+  if (choice !== "delete") return;
   await deleteDoc(doc(db, "drivers", id));
-  Swal.fire({ icon: "success", title: "ลบเรียบร้อย", timer: 1100, showConfirmButton: false });
+  showToast("ลบเรียบร้อย", { type: "success" });
 };
 
-// Admin User Role Management
+// ---------------------------------------------------------------------------
+// 11) Admin User Role Management
+// ---------------------------------------------------------------------------
 document.getElementById("saveUserRoleForm").onsubmit = async (e) => {
   e.preventDefault();
   if (currentRole !== "admin") return;
@@ -1020,13 +1172,13 @@ document.getElementById("saveUserRoleForm").onsubmit = async (e) => {
   if (password) {
     payload.passwordHash = await sha256(password);
   } else if (!existing.exists()) {
-    Swal.fire("กรุณากรอกรหัสผ่าน", "การสร้างผู้ใช้ใหม่ต้องระบุรหัสผ่านด้วย", "warning");
+    showToast("กรุณากรอกรหัสผ่าน", { type: "warning", description: "การสร้างผู้ใช้ใหม่ต้องระบุรหัสผ่านด้วย" });
     return;
   }
 
   await setDoc(ref, payload, { merge: true });
   e.target.reset();
-  Swal.fire({ icon: "success", title: "บันทึกบัญชีและสิทธิ์แล้ว", timer: 1200, showConfirmButton: false });
+  showToast("บันทึกบัญชีและสิทธิ์แล้ว", { type: "success" });
 };
 
 function renderUsersRoleList() {
@@ -1051,9 +1203,12 @@ function renderUsersRoleList() {
 window.toggleUserActive = async (id, nextActive) => {
   if (currentRole !== "admin") return;
   await updateDoc(doc(db, "users", id), { active: nextActive });
+  showToast(nextActive ? "เปิดใช้งานบัญชีแล้ว" : "ระงับบัญชีแล้ว", { type: "info" });
 };
 
-// โหลด SheetJS สำรองหากยังไม่มีในหน้าเว็บ
+// ---------------------------------------------------------------------------
+// 12) Export Excel (SheetJS Fallback + Auto Column Width)
+// ---------------------------------------------------------------------------
 async function ensureXLSX() {
   if (typeof window.XLSX !== "undefined") return window.XLSX;
   const sources = [
@@ -1071,7 +1226,7 @@ async function ensureXLSX() {
       });
       if (typeof window.XLSX !== "undefined") return window.XLSX;
     } catch (_) {
-      // ลองแหล่งถัดไป
+      // ลองแหล่งสำรองถัดไป
     }
   }
   return null;
@@ -1087,12 +1242,11 @@ function buildSheetWithCols(XLSX, rows, fallbackHeaders) {
   return ws;
 }
 
-// Export Excel (แยกชีตให้อ่านง่าย)
 document.getElementById("btnExportExcel").onclick = async () => {
   try {
     const XLSX = await ensureXLSX();
     if (!XLSX) {
-      Swal.fire("ส่งออกไม่สำเร็จ", "ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต", "error");
+      showToast("ส่งออกไม่สำเร็จ", { type: "error", description: "ไม่สามารถโหลดไลบรารี Excel ได้" });
       return;
     }
 
@@ -1168,12 +1322,15 @@ document.getElementById("btnExportExcel").onclick = async () => {
 
     const filename = `fleet-report-${new Date().toISOString().slice(0, 10)}.xlsx`;
     XLSX.writeFile(wb, filename);
-    Swal.fire({ icon: "success", title: "ส่งออก Excel สำเร็จ", text: filename, timer: 1400, showConfirmButton: false });
+    showToast("ส่งออก Excel สำเร็จ", { type: "success", description: filename });
   } catch (err) {
-    Swal.fire("ส่งออก Excel ไม่สำเร็จ", err?.message || "เกิดข้อผิดพลาดไม่ทราบสาเหตุ", "error");
+    showToast("ส่งออก Excel ไม่สำเร็จ", { type: "error", description: err?.message || "เกิดข้อผิดพลาด" });
   }
 };
 
+// ---------------------------------------------------------------------------
+// 13) Boot
+// ---------------------------------------------------------------------------
 try {
   const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
   if (saved?.username) applySession(saved, false);
