@@ -64,6 +64,13 @@ function formatThaiDate(input) {
   return `${days[d.getDay()]} [${dd}/${mm}/${yyyy}]`;
 }
 
+function formatMoney(val) {
+  if (val === undefined || val === null || String(val).trim() === "") return "-";
+  const num = Number(String(val).replaceAll(",", ""));
+  if (Number.isNaN(num)) return String(val);
+  return `${num.toLocaleString("th-TH")} บาท`;
+}
+
 function updateClock() {
   const now = new Date();
   const time = now.toLocaleTimeString("th-TH", { hour12: false });
@@ -540,52 +547,96 @@ window.openDispatchDetail = (id) => {
   const item = dispatches.find((d) => d.id === id);
   if (!item) return;
   const units = getDispatchUnits(item);
-  const unitRows = units.map((u, i) => `
-    <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 space-y-1 text-xs">
-      <div class="font-semibold text-teal-600 dark:text-teal-300">คันที่ ${i + 1}: ${esc(u.driver || "-")}</div>
-      <div><b>ทะเบียนหัวลาก:</b> ${esc(u.plate || "-")} • <b>ทะเบียนหาง:</b> ${esc(u.trailer || "-")}</div>
-      <div><b>สินค้าที่ขนส่ง:</b> ${esc(u.cargo || "-")}</div>
+  const jobCode = esc(item.jobCode || item.job || "-");
+
+  const unitCards = units.map((u, i) => `
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-4 space-y-2 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 text-base font-bold text-teal-700 dark:text-teal-300">
+          <span class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-sm">คันที่ ${i + 1}</span>
+          ${esc(u.driver || "-")}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm pt-1">
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 px-3 py-2">
+          <span class="text-slate-500 dark:text-slate-400">ทะเบียนหัวลาก:</span>
+          <strong class="ml-1 text-slate-900 dark:text-white">${esc(u.plate || "-")}</strong>
+        </div>
+        <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 px-3 py-2">
+          <span class="text-slate-500 dark:text-slate-400">ทะเบียนหาง:</span>
+          <strong class="ml-1 text-slate-900 dark:text-white">${esc(u.trailer || "-")}</strong>
+        </div>
+      </div>
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-sm">
+        <span class="text-slate-500 dark:text-slate-400">สินค้าที่ขนส่ง:</span>
+        <strong class="ml-1 text-slate-900 dark:text-slate-100">${esc(u.cargo || "-")}</strong>
+      </div>
     </div>
   `).join("");
 
   Swal.fire({
-    customClass: { popup: "fleet-swal-popup" },
-    title: `Job Code: ${esc(item.jobCode || item.job || "-")}`,
-    showDenyButton: canOperate(),
-    showCancelButton: true,
-    confirmButtonText: "ปิด",
-    denyButtonText: "แก้ไขใบงาน",
-    cancelButtonText: canOperate() ? "ลบใบงาน" : "ปิดหน้าต่าง",
-    html: `
-      <div class="text-left text-sm space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl">
-          <p><b>วันที่สั่งงาน:</b> ${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</p>
-          <p><b>วันที่ของงาน:</b> ${esc(formatThaiDate(item.workDate || item.date))}</p>
-          <p><b>เรทน้ำมัน:</b> ${esc(item.fuelRate || "-")}</p>
-          <p><b>เงินติดใบงาน:</b> ${esc(item.jobMoney || "-")}</p>
-        </div>
+    width: "min(760px, 95vw)",
+    padding: "1.5rem",
+    customClass: {
+      popup: "rounded-3xl bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl",
+      title: "!text-left !m-0 !p-0",
+      actions: "!mt-5 !gap-2.5 !flex-wrap !justify-end",
+      confirmButton: "!px-5 !py-2.5 !rounded-xl !text-sm !font-semibold !bg-slate-200 !text-slate-800 dark:!bg-slate-700 dark:!text-slate-100",
+      denyButton: "!px-5 !py-2.5 !rounded-xl !text-sm !font-semibold !bg-amber-500 !text-slate-950",
+      cancelButton: "!px-5 !py-2.5 !rounded-xl !text-sm !font-semibold !bg-rose-600 !text-white"
+    },
+    title: `
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700">
         <div>
-          <p class="text-xs font-semibold mb-1.5">สินค้าที่ขนส่ง (สรุปรวม): ${esc(item.cargo || item.note || "-")}</p>
-          <div class="space-y-2">${unitRows}</div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">รายละเอียดใบสั่งงาน</p>
+          <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">${jobCode}</h3>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300">
+          ${units.length} คัน
+        </span>
+      </div>
+    `,
+    showDenyButton: canOperate(),
+    showCancelButton: canOperate(),
+    confirmButtonText: "ปิดหน้าต่าง",
+    denyButtonText: "แก้ไขใบงาน",
+    cancelButtonText: "ลบใบงาน",
+    html: `
+      <div class="text-left space-y-4 pt-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+            <div class="text-xs text-slate-500 dark:text-slate-400">วันที่สั่งงาน</div>
+            <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+            <div class="text-xs text-slate-500 dark:text-slate-400">วันที่ของงาน</div>
+            <div class="text-base font-bold mt-0.5">${esc(formatThaiDate(item.workDate || item.date))}</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+            <div class="text-xs text-slate-500 dark:text-slate-400">เรทน้ำมัน</div>
+            <div class="text-base font-bold mt-0.5">${esc(item.fuelRate || "-")}</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 p-3.5">
+            <div class="text-xs text-slate-500 dark:text-slate-400">เงินติดใบงาน</div>
+            <div class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">${esc(formatMoney(item.jobMoney))}</div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-teal-500/10 border border-teal-500/25 px-4 py-3">
+          <div class="text-xs font-semibold text-teal-700 dark:text-teal-300">สินค้าที่ขนส่ง (สรุปรวม)</div>
+          <div class="text-base font-bold text-slate-900 dark:text-white mt-0.5">${esc(item.cargo || item.note || "-")}</div>
+        </div>
+
+        <div class="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
+          ${unitCards}
         </div>
       </div>
     `
   }).then(async (res) => {
     if (res.isDenied && canOperate()) {
       openDispatchModal(item);
-    } else if (res.dismiss === Swal.DismissReason.cancel && canOperate()) {
-      const confirmDel = await Swal.fire({
-        title: "ยืนยันการลบใบสั่งงานนี้?",
-        text: item.jobCode || item.id,
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonText: "ลบ",
-        cancelButtonText: "ยกเลิก"
-      });
-      if (confirmDel.isConfirmed) {
-        await deleteDoc(doc(db, "dispatches", id));
-        Swal.fire({ icon: "success", title: "ลบใบสั่งงานแล้ว", timer: 1100, showConfirmButton: false });
-      }
+    } else if (res.isDismissed && res.dismiss === Swal.DismissReason.cancel && canOperate()) {
+      await deleteDispatchById(id);
     }
   });
 };
@@ -1002,57 +1053,125 @@ window.toggleUserActive = async (id, nextActive) => {
   await updateDoc(doc(db, "users", id), { active: nextActive });
 };
 
+// โหลด SheetJS สำรองหากยังไม่มีในหน้าเว็บ
+async function ensureXLSX() {
+  if (typeof window.XLSX !== "undefined") return window.XLSX;
+  const sources = [
+    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+  ];
+  for (const src of sources) {
+    try {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+      if (typeof window.XLSX !== "undefined") return window.XLSX;
+    } catch (_) {
+      // ลองแหล่งถัดไป
+    }
+  }
+  return null;
+}
+
+function buildSheetWithCols(XLSX, rows, fallbackHeaders) {
+  const safeRows = rows.length ? rows : [fallbackHeaders];
+  const ws = XLSX.utils.json_to_sheet(safeRows);
+  const keys = Object.keys(safeRows[0] || {});
+  ws["!cols"] = keys.map((k) => ({
+    wch: Math.min(42, Math.max(14, k.length + 6))
+  }));
+  return ws;
+}
+
 // Export Excel (แยกชีตให้อ่านง่าย)
-document.getElementById("btnExportExcel").onclick = () => {
-  const wb = XLSX.utils.book_new();
+document.getElementById("btnExportExcel").onclick = async () => {
+  try {
+    const XLSX = await ensureXLSX();
+    if (!XLSX) {
+      Swal.fire("ส่งออกไม่สำเร็จ", "ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต", "error");
+      return;
+    }
 
-  const dispatchSummary = dispatches.map((d) => {
-    const units = getDispatchUnits(d);
-    return {
+    const wb = XLSX.utils.book_new();
+
+    const dispatchSummary = dispatches.map((d) => {
+      const units = getDispatchUnits(d);
+      return {
+        JobCode: d.jobCode || d.job || "",
+        OrderDate: formatThaiDate(d.createdAt || d.orderDate || d.date),
+        WorkDate: formatThaiDate(d.workDate || d.date),
+        FuelRate: d.fuelRate || "",
+        JobMoney: d.jobMoney || "",
+        CargoSummary: d.cargo || d.note || "",
+        UnitCount: units.length,
+        Drivers: units.map((u) => u.driver).join(", "),
+        Plates: units.map((u) => u.plate).join(", "),
+        CreatedBy: d.createdBy || ""
+      };
+    });
+
+    const dispatchUnits = dispatches.flatMap((d) => getDispatchUnits(d).map((u, idx) => ({
       JobCode: d.jobCode || d.job || "",
-      OrderDate: formatThaiDate(d.createdAt || d.orderDate || d.date),
       WorkDate: formatThaiDate(d.workDate || d.date),
-      FuelRate: d.fuelRate || "",
-      JobMoney: d.jobMoney || "",
-      CargoSummary: d.cargo || d.note || "",
-      UnitCount: units.length,
-      Drivers: units.map((u) => u.driver).join(", "),
-      Plates: units.map((u) => u.plate).join(", "),
-      CreatedBy: d.createdBy || ""
-    };
-  });
+      UnitNo: idx + 1,
+      Driver: u.driver || "",
+      Plate: u.plate || "",
+      Trailer: u.trailer || "",
+      Cargo: u.cargo || ""
+    })));
 
-  const dispatchUnits = dispatches.flatMap((d) => getDispatchUnits(d).map((u, idx) => ({
-    JobCode: d.jobCode || d.job || "",
-    WorkDate: formatThaiDate(d.workDate || d.date),
-    UnitNo: idx + 1,
-    Driver: u.driver || "",
-    Plate: u.plate || "",
-    Trailer: u.trailer || "",
-    Cargo: u.cargo || ""
-  })));
+    const vehicleRows = vehicles.map((v) => ({
+      Plate: v.plate || "",
+      Brand: v.brand || "",
+      DriverName: v.driverName || "",
+      Status: VEHICLE_LABELS[v.status] || v.status || "available"
+    }));
 
-  const vehicleRows = vehicles.map((v) => ({
-    Plate: v.plate || "",
-    Brand: v.brand || "",
-    DriverName: v.driverName || "",
-    Status: VEHICLE_LABELS[v.status] || v.status || "available"
-  }));
+    const driverRows = drivers.map((d) => ({
+      Name: d.name || "",
+      Phone: d.phone || "",
+      Brand: d.brand || "",
+      Plate: d.plate || "",
+      Status: DRIVER_LABELS[d.status] || d.status || "available",
+      Note: d.note || ""
+    }));
 
-  const driverRows = drivers.map((d) => ({
-    Name: d.name || "",
-    Phone: d.phone || "",
-    Brand: d.brand || "",
-    Plate: d.plate || "",
-    Status: DRIVER_LABELS[d.status] || d.status || "available",
-    Note: d.note || ""
-  }));
+    XLSX.utils.book_append_sheet(
+      wb,
+      buildSheetWithCols(XLSX, dispatchSummary, {
+        JobCode: "", OrderDate: "", WorkDate: "", FuelRate: "", JobMoney: "",
+        CargoSummary: "", UnitCount: 0, Drivers: "", Plates: "", CreatedBy: ""
+      }),
+      "Dispatches_Summary"
+    );
+    XLSX.utils.book_append_sheet(
+      wb,
+      buildSheetWithCols(XLSX, dispatchUnits, {
+        JobCode: "", WorkDate: "", UnitNo: "", Driver: "", Plate: "", Trailer: "", Cargo: ""
+      }),
+      "Dispatch_Units"
+    );
+    XLSX.utils.book_append_sheet(
+      wb,
+      buildSheetWithCols(XLSX, vehicleRows, { Plate: "", Brand: "", DriverName: "", Status: "" }),
+      "Vehicles"
+    );
+    XLSX.utils.book_append_sheet(
+      wb,
+      buildSheetWithCols(XLSX, driverRows, { Name: "", Phone: "", Brand: "", Plate: "", Status: "", Note: "" }),
+      "Drivers"
+    );
 
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dispatchSummary), "Dispatches_Summary");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dispatchUnits), "Dispatch_Units");
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vehicleRows), "Vehicles");
-  XLSX.utils.json_to_sheet(wb, XLSX.utils.json_to_sheet(driverRows), "Drivers");
-  XLSX.writeFile(wb, `fleet-report-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const filename = `fleet-report-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    XLSX.writeFile(wb, filename);
+    Swal.fire({ icon: "success", title: "ส่งออก Excel สำเร็จ", text: filename, timer: 1400, showConfirmButton: false });
+  } catch (err) {
+    Swal.fire("ส่งออก Excel ไม่สำเร็จ", err?.message || "เกิดข้อผิดพลาดไม่ทราบสาเหตุ", "error");
+  }
 };
 
 try {
