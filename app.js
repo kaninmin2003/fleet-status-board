@@ -219,14 +219,14 @@ const btnMobile = document.getElementById("btnViewMobile");
 btnDesktop.onclick = () => {
   document.body.classList.remove("force-mobile");
   document.body.classList.add("force-desktop");
-  btnDesktop.className = "px-2.5 py-1.5 rounded-lg bg-teal-600 text-white";
-  btnMobile.className = "px-2.5 py-1.5 rounded-lg";
+  btnDesktop.className = "px-3 py-1.5 rounded-lg bg-teal-600 text-white";
+  btnMobile.className = "px-3 py-1.5 rounded-lg";
 };
 btnMobile.onclick = () => {
   document.body.classList.remove("force-desktop");
   document.body.classList.add("force-mobile");
-  btnMobile.className = "px-2.5 py-1.5 rounded-lg bg-teal-600 text-white";
-  btnDesktop.className = "px-2.5 py-1.5 rounded-lg";
+  btnMobile.className = "px-3 py-1.5 rounded-lg bg-teal-600 text-white";
+  btnDesktop.className = "px-3 py-1.5 rounded-lg";
 };
 
 document.querySelectorAll(".nav-tab").forEach((tab) => {
@@ -247,8 +247,8 @@ document.querySelectorAll(".master-subtab").forEach((btn) => {
     const target = btn.dataset.msub;
     document.querySelectorAll(".master-subtab").forEach((b) => {
       b.className = b === btn
-        ? "master-subtab px-3.5 py-2 rounded-xl bg-teal-600 text-white"
-        : "master-subtab px-3.5 py-2 rounded-xl surface-subtle";
+        ? "master-subtab px-4 py-2 rounded-xl bg-teal-600 text-white"
+        : "master-subtab px-4 py-2 rounded-xl text-muted hover:text-[var(--text-main)]";
     });
     document.querySelectorAll(".master-panel").forEach((p) => p.classList.add("hidden"));
     document.getElementById(`msub-${target}`)?.classList.remove("hidden");
@@ -481,7 +481,7 @@ function syncDispatchDatalists() {
   ensureDatalist("fleetDriverDatalist").innerHTML = drivers
     .map((d) => `<option value="${esc(d.name)}" label="${esc(d.plate || "")}"></option>`).join("");
   ensureDatalist("fleetJobDatalist").innerHTML = masterJobs
-    .map((j) => `<option value="${esc(j.code)}" label="${esc(j.customer || "")}"></option>`).join("");
+    .map((j) => `<option value="${esc(j.code)}" label="${esc(j.defaultLocation || "")}"></option>`).join("");
   ensureDatalist("fleetLocationDatalist").innerHTML = masterLocations
     .map((l) => `<option value="${esc(l.name)}" label="${esc(l.type || "")}"></option>`).join("");
   ensureDatalist("fleetTrailerDatalist").innerHTML = masterTrailers
@@ -495,7 +495,7 @@ function findDriverByInput(raw) {
 }
 
 // ---------------------------------------------------------------------------
-// 6) Multi-unit Dispatch Form (เรทน้ำมัน & เงินติดใบงาน & ที่ขึ้น-ลง อยู่รายคัน)
+// 6) Multi-unit Dispatch Form
 // ---------------------------------------------------------------------------
 function resetDispatchUnits() {
   const wrap = document.getElementById("dispatchUnitsWrap");
@@ -512,57 +512,57 @@ function addDispatchUnitRow(prefill = {}) {
   ).join("");
 
   const card = document.createElement("div");
-  card.className = "dispatch-unit surface-subtle rounded-2xl p-3.5 space-y-3";
+  card.className = "dispatch-unit surface-subtle rounded-2xl p-4 space-y-3";
   card.innerHTML = `
-    <div class="flex items-center justify-between text-xs font-semibold">
-      <span>คันที่ ${idx}</span>
+    <div class="flex items-center justify-between text-[13px] font-semibold">
+      <span class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300">คันที่ ${idx}</span>
       ${idx > 1 ? `<button type="button" class="btn-remove-unit text-rose-500 hover:underline">ลบคันนี้</button>` : ""}
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
       <div>
-        <label class="block text-[11px] text-muted mb-1">พนักงานขับรถ (พิมพ์ค้นหาได้)</label>
+        <label class="block text-xs text-muted mb-1">พนักงานขับรถ (พิมพ์ค้นหาได้)</label>
         <div class="flex gap-1.5">
-          <input type="text" list="fleetDriverDatalist" autocomplete="off" class="unit-driver surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="พิมพ์ชื่อ..." value="${esc(prefill.driver || "")}" required>
-          <button type="button" class="btn-clear-driver px-2 py-1.5 rounded-xl border border-[var(--border-soft)] text-[11px]">✕</button>
+          <input type="text" list="fleetDriverDatalist" autocomplete="off" class="unit-driver field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="พิมพ์ชื่อ..." value="${esc(prefill.driver || "")}" required>
+          <button type="button" class="btn-clear-driver px-2.5 py-1.5 rounded-xl border border-[var(--border-soft)] text-xs">✕</button>
         </div>
       </div>
       <div>
-        <label class="block text-[11px] text-muted mb-1">ทะเบียนหัวลาก</label>
+        <label class="block text-xs text-muted mb-1">ทะเบียนหัวลาก</label>
         <div class="flex gap-1.5">
-          <select class="unit-plate surface-card w-full rounded-xl px-2.5 py-2 text-xs" disabled required>
+          <select class="unit-plate field-input w-full rounded-xl px-3 py-2 text-[13.5px]" disabled required>
             <option value="">-- ทะเบียน --</option>
             ${plateOpts}
           </select>
-          <button type="button" class="btn-swap-plate px-2.5 py-1.5 rounded-xl border border-[var(--border-soft)] text-[11px] whitespace-nowrap">เปลี่ยนคัน</button>
+          <button type="button" class="btn-swap-plate px-2.5 py-1.5 rounded-xl border border-[var(--border-soft)] text-xs whitespace-nowrap">เปลี่ยนคัน</button>
         </div>
       </div>
       <div>
-        <label class="block text-[11px] text-muted mb-1">ทะเบียนหาง</label>
-        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เลือก/พิมพ์หาง" value="${esc(prefill.trailer || "")}">
+        <label class="block text-xs text-muted mb-1">ทะเบียนหาง</label>
+        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เลือก/พิมพ์หาง" value="${esc(prefill.trailer || "")}">
       </div>
       <div>
-        <label class="block text-[11px] text-muted mb-1">สินค้าที่ขนส่ง (คันนี้)</label>
-        <input class="unit-cargo surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น เหล็กแผ่น / ตู้ 40 ฟุต" value="${esc(prefill.cargo || "")}">
+        <label class="block text-xs text-muted mb-1">สินค้าที่ขนส่ง (คันนี้)</label>
+        <input class="unit-cargo field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น เหล็กแผ่น / ตู้ 40 ฟุต" value="${esc(prefill.cargo || "")}">
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
       <div>
-        <label class="block text-[11px] text-muted mb-1">ที่ขึ้นสินค้า</label>
-        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น LCB_C0" value="${esc(prefill.pickup || "")}">
+        <label class="block text-xs text-muted mb-1">ที่ขึ้นสินค้า</label>
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น LCB_C0" value="${esc(prefill.pickup || "")}">
       </div>
       <div>
-        <label class="block text-[11px] text-muted mb-1">ที่ลงสินค้า</label>
-        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น Silamas yard 7" value="${esc(prefill.dropoff || "")}">
+        <label class="block text-xs text-muted mb-1">ที่ลงสินค้า</label>
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น Silamas yard 7" value="${esc(prefill.dropoff || "")}">
       </div>
       <div>
-        <label class="block text-[11px] text-muted mb-1">เรทน้ำมัน (คันนี้)</label>
-        <input class="unit-fuel surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น 1000" value="${esc(prefill.fuelRate || "")}">
+        <label class="block text-xs text-muted mb-1">เรทน้ำมัน (คันนี้)</label>
+        <input class="unit-fuel field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น 1000" value="${esc(prefill.fuelRate || "")}">
       </div>
       <div>
-        <label class="block text-[11px] text-muted mb-1">เงินติดใบงาน (คันนี้)</label>
-        <input class="unit-money surface-card w-full rounded-xl px-2.5 py-2 text-xs" placeholder="เช่น 100" value="${esc(prefill.jobMoney || "")}">
+        <label class="block text-xs text-muted mb-1">เงินติดใบงาน (คันนี้)</label>
+        <input class="unit-money field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น 100" value="${esc(prefill.jobMoney || "")}">
       </div>
     </div>
   `;
@@ -680,13 +680,13 @@ function renderDispatches() {
 
     return `
       <tr>
-        <td class="px-3 py-3 font-medium">${idx + 1}</td>
-        <td class="px-3 py-3 whitespace-nowrap">${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</td>
-        <td class="px-3 py-3 whitespace-nowrap">${esc(formatThaiDate(item.workDate || item.date))}</td>
-        <td class="px-3 py-3 font-semibold text-teal-600 dark:text-teal-300">${esc(item.jobCode || item.job || "-")}</td>
-        <td class="px-3 py-3">${driverSummary}</td>
-        <td class="px-3 py-3">${plateSummary}</td>
-        <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
+        <td class="px-3.5 py-3.5 font-medium">${idx + 1}</td>
+        <td class="px-3.5 py-3.5 whitespace-nowrap">${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</td>
+        <td class="px-3.5 py-3.5 whitespace-nowrap">${esc(formatThaiDate(item.workDate || item.date))}</td>
+        <td class="px-3.5 py-3.5 font-semibold text-teal-600 dark:text-teal-300">${esc(item.jobCode || item.job || "-")}</td>
+        <td class="px-3.5 py-3.5">${driverSummary}</td>
+        <td class="px-3.5 py-3.5">${plateSummary}</td>
+        <td class="px-3.5 py-3.5 text-right whitespace-nowrap space-x-1">
           <button onclick="openDispatchDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg surface-subtle hover:bg-teal-500/15 text-xs font-medium">เปิดดู</button>
           ${allowEdit ? `
             <button onclick="editDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 text-xs font-medium">แก้ไข</button>
@@ -695,7 +695,7 @@ function renderDispatches() {
         </td>
       </tr>
     `;
-  }).join("") || `<tr><td colspan="7" class="px-3 py-6 text-center text-muted">ไม่พบรายการสั่งงาน</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="px-3.5 py-7 text-center text-muted">ไม่พบรายการสั่งงาน</td></tr>`;
 
   document.getElementById("dispatchesCards").innerHTML = list.map((item, idx) => {
     const units = getDispatchUnits(item);
@@ -763,12 +763,12 @@ window.openDispatchDetail = (id) => {
   const jobCode = esc(item.jobCode || item.job || "-");
 
   const unitCards = units.map((u, i) => `
-    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-3.5 space-y-2">
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-4 space-y-2.5">
       <div class="flex items-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-300">
-        <span class="px-2 py-0.5 rounded-lg bg-teal-500/15 text-xs">คันที่ ${i + 1}</span>
+        <span class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-xs">คันที่ ${i + 1}</span>
         <span>${esc(u.driver || "-")}</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
         <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หัวลาก: <strong>${esc(u.plate || "-")}</strong></div>
         <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หาง: <strong>${esc(u.trailer || "-")}</strong></div>
         <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ขึ้นสินค้า: <strong>${esc(u.pickup || "-")}</strong></div>
@@ -776,7 +776,7 @@ window.openDispatchDetail = (id) => {
         <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">เรทน้ำมัน: <strong>${esc(u.fuelRate || "-")}</strong></div>
         <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-emerald-700 dark:text-emerald-300">เงินติดใบงาน: <strong>${esc(formatMoney(u.jobMoney))}</strong></div>
       </div>
-      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs">สินค้า: <strong>${esc(u.cargo || "-")}</strong></div>
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[13px]">สินค้า: <strong>${esc(u.cargo || "-")}</strong></div>
     </div>
   `).join("");
 
@@ -923,7 +923,7 @@ document.querySelectorAll(".vfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     vehicleFilter = btn.dataset.vfilter;
     document.querySelectorAll(".vfilter-btn").forEach((b) => {
-      b.className = b === btn ? "vfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "vfilter-btn px-3 py-1.5 rounded-xl surface-subtle";
+      b.className = b === btn ? "vfilter-btn px-3.5 py-2 rounded-xl bg-teal-600 text-white" : "vfilter-btn px-3.5 py-2 rounded-xl surface-subtle";
     });
     renderVehicles();
   };
@@ -949,7 +949,7 @@ function renderVehicles() {
         </span>
       </div>
       ${canOperate() ? `
-        <select onchange="updateVehicleStatus('${esc(v.id)}', this.value)" class="surface-card w-full rounded-xl px-3 py-2 text-xs">
+        <select onchange="updateVehicleStatus('${esc(v.id)}', this.value)" class="field-input w-full rounded-xl px-3 py-2 text-xs">
           ${Object.entries(VEHICLE_LABELS).map(([k, label]) => `<option value="${k}" ${v.status === k ? "selected" : ""}>${label}</option>`).join("")}
         </select>
         <div class="flex gap-2">
@@ -1012,7 +1012,7 @@ document.querySelectorAll(".dfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     driverFilter = btn.dataset.dfilter;
     document.querySelectorAll(".dfilter-btn").forEach((b) => {
-      b.className = b === btn ? "dfilter-btn px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "dfilter-btn px-3 py-1.5 rounded-xl surface-subtle";
+      b.className = b === btn ? "dfilter-btn px-3.5 py-2 rounded-xl bg-teal-600 text-white" : "dfilter-btn px-3.5 py-2 rounded-xl surface-subtle";
     });
     renderDriversStatus();
   };
@@ -1043,21 +1043,21 @@ function renderDriversStatus() {
 
   document.getElementById("driversStatusBody").innerHTML = list.map((d) => `
     <tr>
-      <td class="px-3 py-3 font-medium">${esc(d.name)}</td>
-      <td class="px-3 py-3">${esc(d.brand || "-")}</td>
-      <td class="px-3 py-3">${esc(d.plate || "-")}</td>
-      <td class="px-3 py-3">${esc(d.phone || "-")}</td>
-      <td class="px-3 py-3">
+      <td class="px-3.5 py-3.5 font-medium">${esc(d.name)}</td>
+      <td class="px-3.5 py-3.5">${esc(d.brand || "-")}</td>
+      <td class="px-3.5 py-3.5">${esc(d.plate || "-")}</td>
+      <td class="px-3.5 py-3.5">${esc(d.phone || "-")}</td>
+      <td class="px-3.5 py-3.5">
         <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
           ${DRIVER_LABELS[d.status || "available"]}
         </span>
       </td>
-      <td class="px-3 py-3">${esc(d.note || "-")}</td>
-      <td class="px-3 py-3 text-right">
+      <td class="px-3.5 py-3.5">${esc(d.note || "-")}</td>
+      <td class="px-3.5 py-3.5 text-right">
         ${canOperate() ? `<button onclick="openDriverManage('${esc(d.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium">จัดการ</button>` : "-"}
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="7" class="px-3 py-6 text-center text-muted">ไม่พบข้อมูลพนักงานขับรถ</td></tr>`;
+  `).join("") || `<tr><td colspan="7" class="px-3.5 py-7 text-center text-muted">ไม่พบข้อมูลพนักงานขับรถ</td></tr>`;
 
   document.getElementById("driversStatusCards").innerHTML = list.map((d) => `
     <div class="surface-subtle rounded-2xl p-4 space-y-2 text-xs">
@@ -1115,18 +1115,18 @@ document.getElementById("addFleetForm").onsubmit = async (e) => {
 function renderFleet() {
   document.getElementById("fleetBody").innerHTML = drivers.map((d) => `
     <tr>
-      <td class="px-3 py-3 font-medium">${esc(d.name)}</td>
-      <td class="px-3 py-3">${esc(d.phone || "-")}</td>
-      <td class="px-3 py-3">${esc(d.brand || "-")}</td>
-      <td class="px-3 py-3">${esc(d.plate || "-")}</td>
-      <td class="px-3 py-3 text-right space-x-1 whitespace-nowrap">
+      <td class="px-3.5 py-3.5 font-medium">${esc(d.name)}</td>
+      <td class="px-3.5 py-3.5">${esc(d.phone || "-")}</td>
+      <td class="px-3.5 py-3.5">${esc(d.brand || "-")}</td>
+      <td class="px-3.5 py-3.5">${esc(d.plate || "-")}</td>
+      <td class="px-3.5 py-3.5 text-right space-x-1 whitespace-nowrap">
         ${canOperate() ? `
           <button onclick="openFleetEdit('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
           <button onclick="deleteDriver('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
         ` : "-"}
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="5" class="px-3 py-6 text-center text-muted">ยังไม่มีข้อมูล</td></tr>`;
+  `).join("") || `<tr><td colspan="5" class="px-3.5 py-7 text-center text-muted">ยังไม่มีข้อมูล</td></tr>`;
 
   document.getElementById("fleetCards").innerHTML = drivers.map((d) => `
     <div class="surface-subtle rounded-2xl p-4 space-y-2 text-xs">
@@ -1190,14 +1190,13 @@ window.deleteDriver = async (id) => {
 };
 
 // ---------------------------------------------------------------------------
-// 11) TAB 5: Master Data (Job Code / สถานที่ / หาง)
+// 11) TAB 5: Master Data (Job Code ไม่มีชื่อลูกค้า / สถานที่ / หาง)
 // ---------------------------------------------------------------------------
 document.getElementById("addMasterJobForm").onsubmit = async (e) => {
   e.preventDefault();
   if (!canOperate()) return showToast("ไม่มีสิทธิ์", { type: "warning" });
   await addDoc(collection(db, "master_jobs"), {
     code: document.getElementById("mjCode").value.trim(),
-    customer: document.getElementById("mjCustomer").value.trim(),
     defaultLocation: document.getElementById("mjDefaultLoc").value.trim(),
     createdAt: serverTimestamp()
   });
@@ -1208,17 +1207,16 @@ document.getElementById("addMasterJobForm").onsubmit = async (e) => {
 function renderMasterJobs() {
   document.getElementById("masterJobsBody").innerHTML = masterJobs.map((j) => `
     <tr>
-      <td class="px-3 py-2.5 font-semibold text-teal-600 dark:text-teal-300">${esc(j.code)}</td>
-      <td class="px-3 py-2.5">${esc(j.customer || "-")}</td>
-      <td class="px-3 py-2.5">${esc(j.defaultLocation || "-")}</td>
-      <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+      <td class="px-4 py-3.5 font-semibold text-teal-600 dark:text-teal-300">${esc(j.code)}</td>
+      <td class="px-4 py-3.5">${esc(j.defaultLocation || "-")}</td>
+      <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="editMasterItem('master_jobs','${esc(j.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
-          <button onclick="deleteMasterItem('master_jobs','${esc(j.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+          <button onclick="editMasterItem('master_jobs','${esc(j.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_jobs','${esc(j.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-semibold">ลบ</button>
         ` : "-"}
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="4" class="px-3 py-5 text-center text-muted">ยังไม่มีข้อมูล Job Code</td></tr>`;
+  `).join("") || `<tr><td colspan="3" class="px-4 py-7 text-center text-muted">ยังไม่มีข้อมูล Job Code</td></tr>`;
 }
 
 document.getElementById("addMasterLocationForm").onsubmit = async (e) => {
@@ -1237,17 +1235,17 @@ document.getElementById("addMasterLocationForm").onsubmit = async (e) => {
 function renderMasterLocations() {
   document.getElementById("masterLocationsBody").innerHTML = masterLocations.map((l) => `
     <tr>
-      <td class="px-3 py-2.5 font-medium">${esc(l.name)}</td>
-      <td class="px-3 py-2.5">${esc(l.type || "-")}</td>
-      <td class="px-3 py-2.5">${esc(l.note || "-")}</td>
-      <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+      <td class="px-4 py-3.5 font-semibold">${esc(l.name)}</td>
+      <td class="px-4 py-3.5">${esc(l.type || "-")}</td>
+      <td class="px-4 py-3.5">${esc(l.note || "-")}</td>
+      <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="editMasterItem('master_locations','${esc(l.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
-          <button onclick="deleteMasterItem('master_locations','${esc(l.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+          <button onclick="editMasterItem('master_locations','${esc(l.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_locations','${esc(l.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-semibold">ลบ</button>
         ` : "-"}
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="4" class="px-3 py-5 text-center text-muted">ยังไม่มีข้อมูลสถานที่</td></tr>`;
+  `).join("") || `<tr><td colspan="4" class="px-4 py-7 text-center text-muted">ยังไม่มีข้อมูลสถานที่</td></tr>`;
 }
 
 document.getElementById("addMasterTrailerForm").onsubmit = async (e) => {
@@ -1266,17 +1264,17 @@ document.getElementById("addMasterTrailerForm").onsubmit = async (e) => {
 function renderMasterTrailers() {
   document.getElementById("masterTrailersBody").innerHTML = masterTrailers.map((t) => `
     <tr>
-      <td class="px-3 py-2.5 font-medium">${esc(t.plate)}</td>
-      <td class="px-3 py-2.5">${esc(t.type || "-")}</td>
-      <td class="px-3 py-2.5">${esc(t.note || "-")}</td>
-      <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+      <td class="px-4 py-3.5 font-semibold">${esc(t.plate)}</td>
+      <td class="px-4 py-3.5">${esc(t.type || "-")}</td>
+      <td class="px-4 py-3.5">${esc(t.note || "-")}</td>
+      <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="editMasterItem('master_trailers','${esc(t.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
-          <button onclick="deleteMasterItem('master_trailers','${esc(t.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+          <button onclick="editMasterItem('master_trailers','${esc(t.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_trailers','${esc(t.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-semibold">ลบ</button>
         ` : "-"}
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="4" class="px-3 py-5 text-center text-muted">ยังไม่มีข้อมูลหาง</td></tr>`;
+  `).join("") || `<tr><td colspan="4" class="px-4 py-7 text-center text-muted">ยังไม่มีข้อมูลหาง</td></tr>`;
 }
 
 window.editMasterItem = async (colName, id) => {
@@ -1287,27 +1285,27 @@ window.editMasterItem = async (colName, id) => {
 
   const isJob = colName === "master_jobs";
   const f1 = isJob ? cur.code : cur.name || cur.plate;
-  const f2 = isJob ? cur.customer : cur.type;
-  const f3 = isJob ? cur.defaultLocation : cur.note;
+  const f2 = isJob ? cur.defaultLocation : cur.type;
+  const f3 = isJob ? "" : cur.note;
 
   const { value } = await Swal.fire({
     title: "แก้ไขข้อมูล",
     html: `
       <input id="mEd1" class="swal2-input" value="${esc(f1 || "")}" placeholder="${isJob ? "Job Code" : "ชื่อ/สเปกหาง"}">
-      <input id="mEd2" class="swal2-input" value="${esc(f2 || "")}" placeholder="${isJob ? "ชื่อลูกค้า" : "ประเภท"}">
-      <input id="mEd3" class="swal2-input" value="${esc(f3 || "")}" placeholder="${isJob ? "สถานที่อ้างอิง" : "หมายเหตุ"}">
+      <input id="mEd2" class="swal2-input" value="${esc(f2 || "")}" placeholder="${isJob ? "สถานที่อ้างอิง" : "ประเภท"}">
+      ${isJob ? "" : `<input id="mEd3" class="swal2-input" value="${esc(f3 || "")}" placeholder="หมายเหตุ">`}
     `,
     showCancelButton: true,
     preConfirm: () => ({
       v1: document.getElementById("mEd1").value.trim(),
       v2: document.getElementById("mEd2").value.trim(),
-      v3: document.getElementById("mEd3").value.trim()
+      v3: document.getElementById("mEd3")?.value.trim() || ""
     })
   });
   if (!value?.v1) return;
 
   const payload = isJob
-    ? { code: value.v1, customer: value.v2, defaultLocation: value.v3 }
+    ? { code: value.v1, defaultLocation: value.v2 }
     : colName === "master_locations"
       ? { name: value.v1, type: value.v2, note: value.v3 }
       : { plate: value.v1, type: value.v2, note: value.v3 };
@@ -1448,7 +1446,7 @@ document.getElementById("btnExportExcel").onclick = async () => {
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchUnits, { JobCode: "", WorkDate: "", UnitNo: "", Driver: "", Plate: "", Trailer: "", Pickup: "", Dropoff: "", FuelRate: "", JobMoney: "", Cargo: "" }), "Dispatch_Units");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, vehicles.map((v) => ({ Plate: v.plate || "", Brand: v.brand || "", DriverName: v.driverName || "", Status: VEHICLE_LABELS[v.status] || v.status || "available" })), { Plate: "", Brand: "", DriverName: "", Status: "" }), "Vehicles");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, drivers.map((d) => ({ Name: d.name || "", Phone: d.phone || "", Brand: d.brand || "", Plate: d.plate || "", Status: DRIVER_LABELS[d.status] || d.status || "available", Note: d.note || "" })), { Name: "", Phone: "", Brand: "", Plate: "", Status: "", Note: "" }), "Drivers");
-    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterJobs.map((j) => ({ JobCode: j.code || "", Customer: j.customer || "", DefaultLocation: j.defaultLocation || "" })), { JobCode: "", Customer: "", DefaultLocation: "" }), "Master_Jobs");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterJobs.map((j) => ({ JobCode: j.code || "", DefaultLocation: j.defaultLocation || "" })), { JobCode: "", DefaultLocation: "" }), "Master_Jobs");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterLocations.map((l) => ({ Location: l.name || "", Type: l.type || "", Note: l.note || "" })), { Location: "", Type: "", Note: "" }), "Master_Locations");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterTrailers.map((t) => ({ Trailer: t.plate || "", Type: t.type || "", Note: t.note || "" })), { Trailer: "", Type: "", Note: "" }), "Master_Trailers");
 
