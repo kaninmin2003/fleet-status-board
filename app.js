@@ -1,8 +1,8 @@
-import { initializeApp } from "[https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js](https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js)";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, getDoc, doc,
   onSnapshot, serverTimestamp
-} from "www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -305,7 +305,6 @@ function syncDriverFilter() {
   sel.value = cur;
 }
 
-// Multi-unit Dispatch Form
 function resetDispatchUnits() {
   const wrap = document.getElementById("dispatchUnitsWrap");
   wrap.innerHTML = "";
