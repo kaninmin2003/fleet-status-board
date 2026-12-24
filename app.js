@@ -451,14 +451,41 @@ function resetDispatchUnits() {
   addDispatchUnitRow();
 }
 
+function syncDispatchDatalists() {
+  let driverDl = document.getElementById("fleetDriverDatalist");
+  if (!driverDl) {
+    driverDl = document.createElement("datalist");
+    driverDl.id = "fleetDriverDatalist";
+    document.body.appendChild(driverDl);
+  }
+  driverDl.innerHTML = drivers.map((d) =>
+    `<option value="${esc(d.name)}" label="${esc(d.plate || "")}"></option>`
+  ).join("");
+
+  let plateDl = document.getElementById("fleetPlateDatalist");
+  if (!plateDl) {
+    plateDl = document.createElement("datalist");
+    plateDl.id = "fleetPlateDatalist";
+    document.body.appendChild(plateDl);
+  }
+  plateDl.innerHTML = vehicles.map((v) =>
+    `<option value="${esc(v.plate)}" label="${esc(v.driverName || v.brand || "")}"></option>`
+  ).join("");
+}
+
+function findDriverByInput(raw) {
+  const q = String(raw || "").trim().toLowerCase();
+  if (!q) return null;
+  return drivers.find((d) => String(d.name || "").trim().toLowerCase() === q) || null;
+}
+
 function addDispatchUnitRow(prefill = {}) {
+  syncDispatchDatalists();
+
   const wrap = document.getElementById("dispatchUnitsWrap");
   const idx = wrap.children.length + 1;
-  const driverOpts = drivers.map((d) =>
-    `<option value="${esc(d.name)}" data-plate="${esc(d.plate || "")}" ${prefill.driver === d.name ? "selected" : ""}>${esc(d.name)}</option>`
-  ).join("");
   const plateOpts = vehicles.map((v) =>
-    `<option value="${esc(v.plate)}" ${prefill.plate === v.plate ? "selected" : ""}>${esc(v.plate)}</option>`
+    `<option value="${esc(v.plate)}">${esc(v.plate)}</option>`
   ).join("");
 
   const card = document.createElement("div");
@@ -470,11 +497,19 @@ function addDispatchUnitRow(prefill = {}) {
     </div>
     <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
       <div>
-        <label class="block text-[11px] text-muted mb-1">พนักงานขับรถ</label>
-        <select class="unit-driver surface-card w-full rounded-xl px-2.5 py-2 text-xs" required>
-          <option value="">-- เลือกพนักงาน --</option>
-          ${driverOpts}
-        </select>
+        <label class="block text-[11px] text-muted mb-1">พนักงานขับรถ (พิมพ์ค้นหาได้)</label>
+        <div class="flex gap-1.5">
+          <input
+            type="text"
+            list="fleetDriverDatalist"
+            autocomplete="off"
+            class="unit-driver surface-card w-full rounded-xl px-2.5 py-2 text-xs"
+            placeholder="พิมพ์ชื่อหรือนามสกุล..."
+            value="${esc(prefill.driver || "")}"
+            required
+          >
+          <button type="button" class="btn-clear-driver px-2 py-1.5 rounded-xl border border-[var(--border-soft)] text-[11px]" title="ล้างชื่อ">✕</button>
+        </div>
       </div>
       <div>
         <label class="block text-[11px] text-muted mb-1">ทะเบียนหัวลาก</label>
@@ -497,14 +532,17 @@ function addDispatchUnitRow(prefill = {}) {
     </div>
   `;
 
-  const selDriver = card.querySelector(".unit-driver");
+  const inpDriver = card.querySelector(".unit-driver");
+  const btnClearDriver = card.querySelector(".btn-clear-driver");
   const selPlate = card.querySelector(".unit-plate");
   const btnSwap = card.querySelector(".btn-swap-plate");
   const btnRemove = card.querySelector(".btn-remove-unit");
 
-  selDriver.onchange = () => {
-    const opt = selDriver.selectedOptions[0];
-    const defaultPlate = opt?.dataset?.plate || "";
+  const applyDriverPlate = () => {
+    const matched = findDriverByInput(inpDriver.value);
+    if (!matched) return;
+    inpDriver.value = matched.name;
+    const defaultPlate = matched.plate || "";
     if (defaultPlate) {
       if (![...selPlate.options].some((o) => o.value === defaultPlate)) {
         const extra = document.createElement("option");
@@ -518,6 +556,22 @@ function addDispatchUnitRow(prefill = {}) {
     btnSwap.textContent = "เปลี่ยนคัน";
   };
 
+  inpDriver.addEventListener("change", applyDriverPlate);
+  inpDriver.addEventListener("input", () => {
+    const matched = findDriverByInput(inpDriver.value);
+    if (matched && matched.plate && selPlate.disabled) {
+      selPlate.value = matched.plate;
+    }
+  });
+
+  btnClearDriver.onclick = () => {
+    inpDriver.value = "";
+    selPlate.value = "";
+    selPlate.disabled = true;
+    btnSwap.textContent = "เปลี่ยนคัน";
+    inpDriver.focus();
+  };
+
   btnSwap.onclick = () => {
     selPlate.disabled = !selPlate.disabled;
     btnSwap.textContent = selPlate.disabled ? "เปลี่ยนคัน" : "ล็อกคัน";
@@ -525,6 +579,7 @@ function addDispatchUnitRow(prefill = {}) {
   };
 
   if (btnRemove) btnRemove.onclick = () => card.remove();
+
   if (prefill.plate) {
     if (![...selPlate.options].some((o) => o.value === prefill.plate)) {
       const extra = document.createElement("option");
@@ -534,8 +589,8 @@ function addDispatchUnitRow(prefill = {}) {
     }
     selPlate.value = prefill.plate;
     selPlate.disabled = true;
-  } else if (selDriver.value) {
-    selDriver.onchange();
+  } else if (prefill.driver) {
+    applyDriverPlate();
   }
 
   wrap.appendChild(card);
@@ -792,15 +847,23 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
   if (!canOperate()) return;
 
   const editId = document.getElementById("dpEditId").value.trim();
-  const units = [...document.querySelectorAll(".dispatch-unit")].map((row) => ({
-    driver: row.querySelector(".unit-driver").value,
-    plate: row.querySelector(".unit-plate").value,
-    trailer: row.querySelector(".unit-trailer").value.trim(),
-    cargo: row.querySelector(".unit-cargo").value.trim()
-  }));
+  const units = [...document.querySelectorAll(".dispatch-unit")].map((row) => {
+    const rawDriver = row.querySelector(".unit-driver").value.trim();
+    const matchedDriver = findDriverByInput(rawDriver);
+    return {
+      driver: matchedDriver ? matchedDriver.name : "",
+      rawDriver,
+      plate: row.querySelector(".unit-plate").value,
+      trailer: row.querySelector(".unit-trailer").value.trim(),
+      cargo: row.querySelector(".unit-cargo").value.trim()
+    };
+  });
 
   if (!units.length || units.some((u) => !u.driver || !u.plate)) {
-    showToast("ข้อมูลไม่ครบ", { type: "warning", description: "กรุณาเลือกพนักงานขับรถและทะเบียนให้ครบทุกคัน" });
+    showToast("ข้อมูลไม่ครบหรือชื่อไม่ตรง", {
+      type: "warning",
+      description: "กรุณาเลือกชื่อพนักงานจากรายการค้นหาและระบุทะเบียนให้ครบทุกคัน"
+    });
     return;
   }
 
