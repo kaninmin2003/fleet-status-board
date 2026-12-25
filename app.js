@@ -219,7 +219,7 @@ function formatThaiDate(input) {
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear() + 543;
-  return `${days[d.getDay()]} [${dd}/${mm}/${yyyy}]`;
+  return `${days[d.getDay()]} ${dd}/${mm}/${yyyy}`;
 }
 
 function formatMoney(val) {
@@ -369,7 +369,7 @@ function openDispatchModal(existingItem = null) {
   document.getElementById("dpEditId").value = existingItem?.id || "";
   document.getElementById("dispatchModalTitle").textContent = existingItem
     ? `แก้ไขใบสั่งงาน: ${existingItem.jobCode || existingItem.job || ""}`
-    : "บันทึกการสั่งงาน (Planner / Admin)";
+    : "บันทึกการสั่งงาน)";
 
   if (existingItem) {
     document.getElementById("dpWorkDate").value = (existingItem.workDate || existingItem.date || "").slice(0, 10);
