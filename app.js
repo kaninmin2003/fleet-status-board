@@ -42,7 +42,6 @@ let vehicles = [];
 let drivers = [];
 let usersList = [];
 
-// Master Data (แท็บ 5. ข้อมูล)
 let masterJobs = [];
 let masterLocations = [];
 let masterTrailers = [];
@@ -212,34 +211,62 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
 applyTheme(localStorage.getItem("fleet_theme") || "system");
 
 // ---------------------------------------------------------------------------
-// 4) Layout Controls
+// 4) Layout Controls & Mobile Drawer
 // ---------------------------------------------------------------------------
+const VIEW_KEY = "fleet_view_mode";
 const btnDesktop = document.getElementById("btnViewDesktop");
 const btnMobile = document.getElementById("btnViewMobile");
-btnDesktop.onclick = () => {
-  document.body.classList.remove("force-mobile");
-  document.body.classList.add("force-desktop");
-  btnDesktop.className = "px-3 py-1.5 rounded-lg bg-teal-600 text-white";
-  btnMobile.className = "px-3 py-1.5 rounded-lg";
-};
-btnMobile.onclick = () => {
-  document.body.classList.remove("force-desktop");
-  document.body.classList.add("force-mobile");
-  btnMobile.className = "px-3 py-1.5 rounded-lg bg-teal-600 text-white";
-  btnDesktop.className = "px-3 py-1.5 rounded-lg";
-};
+const drawerViewDesktop = document.getElementById("drawerViewDesktop");
+const drawerViewMobile = document.getElementById("drawerViewMobile");
+const mobileDrawer = document.getElementById("mobileDrawer");
+
+function applyViewMode(mode) {
+  localStorage.setItem(VIEW_KEY, mode);
+  document.body.classList.remove("force-desktop", "force-mobile");
+  if (mode === "desktop") document.body.classList.add("force-desktop");
+  if (mode === "mobile") document.body.classList.add("force-mobile");
+
+  btnDesktop.className = mode === "desktop" ? "px-3 py-1.5 rounded-lg bg-teal-600 text-white" : "px-3 py-1.5 rounded-lg";
+  btnMobile.className = mode === "mobile" ? "px-3 py-1.5 rounded-lg bg-teal-600 text-white" : "px-3 py-1.5 rounded-lg";
+  drawerViewDesktop.className = mode === "desktop" ? "py-2 rounded-lg bg-teal-600 text-white" : "py-2 rounded-lg";
+  drawerViewMobile.className = mode === "mobile" ? "py-2 rounded-lg bg-teal-600 text-white" : "py-2 rounded-lg";
+}
+
+btnDesktop.onclick = () => applyViewMode("desktop");
+btnMobile.onclick = () => applyViewMode("mobile");
+drawerViewDesktop.onclick = () => { applyViewMode("desktop"); mobileDrawer.classList.add("hidden"); };
+drawerViewMobile.onclick = () => { applyViewMode("mobile"); mobileDrawer.classList.add("hidden"); };
+
+const savedViewMode = localStorage.getItem(VIEW_KEY);
+if (savedViewMode === "desktop" || savedViewMode === "mobile") applyViewMode(savedViewMode);
+
+function activateTab(tabName) {
+  document.querySelectorAll(".nav-tab").forEach((t) => {
+    const isMatch = t.dataset.tab === tabName;
+    t.classList.toggle("active", isMatch);
+    if (t.classList.contains("drawer-nav-tab")) {
+      t.className = isMatch
+        ? "nav-tab drawer-nav-tab active w-full text-left px-4 py-2.5 rounded-xl"
+        : "nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-2.5 rounded-xl";
+    } else {
+      t.classList.toggle("surface-subtle", !isMatch);
+    }
+  });
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+  document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
+  mobileDrawer.classList.add("hidden");
+}
 
 document.querySelectorAll(".nav-tab").forEach((tab) => {
-  tab.onclick = () => {
-    document.querySelectorAll(".nav-tab").forEach((t) => {
-      t.classList.remove("active");
-      t.classList.add("surface-subtle");
-    });
-    tab.classList.add("active");
-    tab.classList.remove("surface-subtle");
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
-    document.getElementById(`tab-${tab.dataset.tab}`)?.classList.remove("hidden");
-  };
+  tab.onclick = () => activateTab(tab.dataset.tab);
+});
+
+document.getElementById("btnOpenMobileDrawer").onclick = () => mobileDrawer.classList.remove("hidden");
+mobileDrawer.addEventListener("click", (e) => {
+  if (e.target === mobileDrawer) mobileDrawer.classList.add("hidden");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") mobileDrawer.classList.add("hidden");
 });
 
 document.querySelectorAll(".master-subtab").forEach((btn) => {
@@ -295,9 +322,16 @@ function openDispatchModal(existingItem = null) {
 }
 
 document.getElementById("btnOpenDispatch").onclick = () => openDispatchModal(null);
-document.getElementById("btnOpenAdminUsers").onclick = () => {
-  if (currentRole === "admin") document.getElementById("adminUsersModal").classList.remove("hidden");
+document.getElementById("btnMobileQuickDispatch").onclick = () => openDispatchModal(null);
+
+const openAdminUsersModal = () => {
+  if (currentRole === "admin") {
+    mobileDrawer.classList.add("hidden");
+    document.getElementById("adminUsersModal").classList.remove("hidden");
+  }
 };
+document.getElementById("btnOpenAdminUsers").onclick = openAdminUsersModal;
+document.getElementById("drawerOpenAdminUsers").onclick = openAdminUsersModal;
 
 // ---------------------------------------------------------------------------
 // 5) Session & Realtime Listeners
@@ -324,11 +358,15 @@ function applySession(session, showToastNotice = false) {
   currentRole = ["admin", "planner", "viewer"].includes(rawRole) ? rawRole : "viewer";
   sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username: session.username, role: currentRole }));
 
+  const badgeText = `${session.username} • Role: ${ROLE_LABELS[currentRole]}`;
   document.body.classList.remove("app-locked");
   document.getElementById("loginOverlay").classList.add("hidden");
-  document.getElementById("sessionBadge").textContent = `${session.username} • Role: ${ROLE_LABELS[currentRole]}`;
+  document.getElementById("sessionBadge").textContent = badgeText;
+  document.getElementById("drawerSessionBadge").textContent = badgeText;
   document.getElementById("btnOpenDispatch").classList.toggle("hidden", !canOperate());
+  document.getElementById("btnMobileQuickDispatch").classList.toggle("hidden", !canOperate());
   document.getElementById("btnOpenAdminUsers").classList.toggle("hidden", currentRole !== "admin");
+  document.getElementById("drawerOpenAdminUsers").classList.toggle("hidden", currentRole !== "admin");
 
   startRealtimeListeners(currentRole === "admin");
   renderDispatches();
@@ -340,7 +378,7 @@ function applySession(session, showToastNotice = false) {
   renderMasterTrailers();
 
   if (showToastNotice) {
-    showToast("เข้าสู่ระบบแล้ว", { type: "success", description: `${session.username} • ${ROLE_LABELS[currentRole]}` });
+    showToast("เข้าสู่ระบบแล้ว", { type: "success", description: badgeText });
   }
 }
 
@@ -371,7 +409,8 @@ document.getElementById("loginForm").onsubmit = async (e) => {
   }
 };
 
-document.getElementById("btnLogout").onclick = async () => {
+const handleLogout = async () => {
+  mobileDrawer.classList.add("hidden");
   const choice = await openChoiceDialog({
     badge: "ยืนยันการทำรายการ",
     title: "ออกจากระบบหรือไม่?",
@@ -385,6 +424,8 @@ document.getElementById("btnLogout").onclick = async () => {
   applySession(null, false);
   showToast("ออกจากระบบแล้ว", { type: "info" });
 };
+document.getElementById("btnLogout").onclick = handleLogout;
+document.getElementById("drawerLogout").onclick = handleLogout;
 
 function startRealtimeListeners(isAdmin) {
   unsubs.push(
@@ -1190,7 +1231,7 @@ window.deleteDriver = async (id) => {
 };
 
 // ---------------------------------------------------------------------------
-// 11) TAB 5: Master Data (Job Code ไม่มีชื่อลูกค้า / สถานที่ / หาง)
+// 11) TAB 5: Master Data
 // ---------------------------------------------------------------------------
 document.getElementById("addMasterJobForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -1407,7 +1448,8 @@ function buildSheetWithCols(XLSX, rows, fallbackHeaders) {
   return ws;
 }
 
-document.getElementById("btnExportExcel").onclick = async () => {
+const handleExportExcel = async () => {
+  mobileDrawer.classList.add("hidden");
   try {
     const XLSX = await ensureXLSX();
     if (!XLSX) return showToast("ส่งออกไม่สำเร็จ", { type: "error", description: "โหลด SheetJS ไม่ได้" });
@@ -1457,6 +1499,8 @@ document.getElementById("btnExportExcel").onclick = async () => {
     showToast("ส่งออก Excel ไม่สำเร็จ", { type: "error", description: err?.message || "เกิดข้อผิดพลาด" });
   }
 };
+document.getElementById("btnExportExcel").onclick = handleExportExcel;
+document.getElementById("drawerExportExcel").onclick = handleExportExcel;
 
 // ---------------------------------------------------------------------------
 // 14) Boot
