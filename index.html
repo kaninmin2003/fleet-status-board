@@ -237,7 +237,7 @@
       <button data-tab="vehicles" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">สถานะรถ</button>
       <button data-tab="drivers" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">สถานะพนักงานขับรถ</button>
       <button data-tab="fleet" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">ทะเบียนและรายชื่อ</button>
-      <button data-tab="master" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">ข้อมูลตั้งต้น</button>
+      <button data-tab="master" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">ข้อมูลเบื้องต้น</button>
     </nav>
 
     <!-- TAB 1: DISPATCHES -->
@@ -248,7 +248,7 @@
           <p class="text-xs text-muted">แสดง 10 รายการล่าสุด กด "เปิดดู" เพื่อดูรายละเอียดเต็ม</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <input id="dispatchSearch" type="text" class="field-input rounded-2xl px-3.5 py-2 text-sm flex-1 sm:w-64" placeholder="ค้นหาเลขที่เอกสาร / Job / คนขับ / ทะเบียน">
+          <input id="dispatchSearch" type="text" class="field-input rounded-2xl px-3.5 py-2 text-sm flex-1 sm:w-64" placeholder="ค้นหา">
           <select id="dispatchDriverFilter" class="field-input rounded-2xl px-3.5 py-2 text-sm">
             <option value="">พนักงานขับรถทั้งหมด</option>
           </select>
@@ -281,7 +281,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-extrabold">สถานะรถ</h2>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="vehiclePlateSearch" type="text" class="field-input rounded-2xl px-3.5 py-2 text-sm w-52" placeholder="ค้นหาทะเบียน / รุ่น / คนขับ">
+          <input id="vehiclePlateSearch" type="text" class="field-input rounded-2xl px-3.5 py-2 text-sm w-52" placeholder="ค้นหา">
           <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
             <button data-vfilter="all" class="vfilter-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white">ทั้งหมด</button>
             <button data-vfilter="available" class="vfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">ว่าง</button>
@@ -362,7 +362,7 @@
     <!-- TAB 5: MASTER DATA -->
     <section id="tab-master" class="tab-panel hidden surface-card rounded-[28px] p-4 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-extrabold">ข้อมูลตั้งต้น (Master Data)</h2>
+        <h2 class="text-lg font-extrabold">ข้อมูลเบื้องต้น</h2>
         <div class="flex surface-subtle rounded-2xl p-1 text-xs font-semibold">
           <button data-msub="jobs" class="master-subtab px-4 py-2 rounded-xl bg-teal-600 text-white">Job Code</button>
           <button data-msub="locations" class="master-subtab px-4 py-2 rounded-xl text-muted">สถานที่ขึ้น-ลง</button>
@@ -372,7 +372,7 @@
 
       <div id="msub-jobs" class="master-panel space-y-4">
         <form id="addMasterJobForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input id="mjCode" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="Job Code เช่น VPE-12-660377">
+          <input id="mjCode" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="">
           <input id="mjDefaultLoc" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="สถานที่อ้างอิง (ถ้ามี)">
           <button type="submit" class="rounded-2xl bg-teal-600 text-white text-sm font-bold py-2.5">+ เพิ่ม Job Code</button>
         </form>
@@ -432,7 +432,7 @@
           <button data-tab="vehicles" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">สถานะรถ</button>
           <button data-tab="drivers" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">สถานะพนักงานขับรถ</button>
           <button data-tab="fleet" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">ทะเบียนและรายชื่อ</button>
-          <button data-tab="master" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">ข้อมูลตั้งต้น</button>
+          <button data-tab="master" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">ข้อมูลเบื้องต้น</button>
         </div>
 
         <div class="surface-subtle rounded-2xl p-3 space-y-2 text-xs">
@@ -485,11 +485,11 @@
           </div>
           <div>
             <label class="block text-xs text-muted mb-1">เลขที่เอกสาร</label>
-            <input id="dpDocNo" type="text" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น DOC-2026-001">
+            <input id="dpDocNo" type="text" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="">
           </div>
           <div>
             <label class="block text-xs text-muted mb-1">Job Code</label>
-            <input id="dpJobCode" list="fleetJobDatalist" autocomplete="off" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น VPE-12-660377" required>
+            <input id="dpJobCode" list="fleetJobDatalist" autocomplete="off" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="" required>
           </div>
         </div>
 
@@ -538,7 +538,7 @@
         </div>
         <div>
           <label class="block text-xs text-muted mb-1">หมายเหตุ</label>
-          <input id="dmNote" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น ใบงาน / ลาป่วย">
+          <input id="dmNote" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="">
         </div>
         <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm">บันทึกสถานะ</button>
       </form>
