@@ -330,8 +330,8 @@
       <form id="addFleetForm" class="surface-subtle rounded-3xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <input id="fleetName" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ชื่อพนักงานขับรถ" required>
         <input id="fleetPhone" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เบอร์โทรบริษัท / ส่วนตัว">
-        <input id="fleetBrand" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="หัวลากยี่ห้อ (เช่น Volvo)">
-        <input id="fleetPlate" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ทะเบียน (เช่น 62-9487)" required>
+        <input id="fleetBrand" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ยี่ห้อหัวลาก">
+        <input id="fleetPlate" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ทะเบียน" required>
         <button type="submit" class="px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold">เพิ่มรายชื่อ</button>
       </form>
 
@@ -357,7 +357,7 @@
       <div class="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-[var(--border-soft)]">
         <div>
           <h2 class="text-xl font-bold">5. ข้อมูล</h2>
-          <p class="text-[13.5px] text-muted mt-0.5">จัดการข้อมูลตั้งต้นสำหรับใบสั่งงาน: Job Code, ชื่อสถานที่ (ใช้ได้ทั้งที่ขึ้นและที่ลง) และข้อมูลหาง</p>
+          <p class="text-[13.5px] text-muted mt-0.5">จัดการข้อมูลตั้งต้นสำหรับใบสั่งงาน</p>
         </div>
         <div class="inline-flex flex-wrap gap-1.5 surface-subtle p-1.5 rounded-2xl text-[13.5px] font-semibold">
           <button type="button" class="master-subtab px-4 py-2 rounded-xl bg-teal-600 text-white" data-msub="jobs">Job Code</button>
@@ -508,8 +508,8 @@
     <div class="surface-card w-full max-w-4xl min-w-0 rounded-[28px] p-4 sm:p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto overflow-x-hidden">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 id="dispatchModalTitle" class="text-lg sm:text-xl font-bold leading-snug">บันทึกการสั่งงาน (Planner / Admin)</h2>
-          <p class="text-[13px] text-muted">พิมพ์ค้นหาชื่อคนขับ / Job Code / สถานที่ / หางได้ — เรทน้ำมันและเงินติดใบงานแยกตามแต่ละคัน</p>
+          <h2 id="dispatchModalTitle" class="text-lg sm:text-xl font-bold leading-snug">บันทึกการสั่งงาน</h2>
+          <p class="text-[13px] text-muted">พิมพ์ค้นหาชื่อคนขับ</p>
         </div>
         <button type="button" data-close="dispatchModal" class="w-9 h-9 rounded-2xl surface-subtle text-sm flex items-center justify-center shrink-0">✕</button>
       </div>
@@ -522,7 +522,7 @@
             <input id="dpWorkDate" type="date" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" required>
           </div>
           <div class="min-w-0">
-            <label class="block text-[13px] text-muted mb-1">Job Code (พิมพ์ค้นหาได้)</label>
+            <label class="block text-[13px] text-muted mb-1">Job Code</label>
             <input id="dpJobCode" list="fleetJobDatalist" autocomplete="off" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น VPE-12-660377" required>
           </div>
         </div>
@@ -537,8 +537,8 @@
         <div id="dispatchUnitsWrap" class="space-y-3 min-w-0"></div>
 
         <div class="min-w-0">
-          <label class="block text-[13px] text-muted mb-1">สินค้าที่ขนส่ง (สรุปรวม)</label>
-          <textarea id="dpCargoSummary" rows="2" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น เหล็กม้วน / สินค้าตู้คอนเทนเนอร์"></textarea>
+          <label class="block text-[13px] text-muted mb-1">สินค้าที่ขนส่ง</label>
+          <textarea id="dpCargoSummary" rows="2" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder=""></textarea>
         </div>
 
         <label class="flex items-start gap-2.5 text-[13px] font-medium">
@@ -591,7 +591,7 @@
         <input id="feDriverId" type="hidden">
         <input id="feName" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ชื่อพนักงานขับรถ" required>
         <input id="fePhone" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เบอร์โทร">
-        <input id="feBrand" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="หัวลากยี่ห้อ">
+        <input id="feBrand" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ยี่ห้อหัวลาก">
         <input id="fePlate" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ทะเบียน" required>
         <button type="submit" class="w-full py-2.5 rounded-2xl bg-teal-600 text-white font-semibold">บันทึกการแก้ไข</button>
       </form>
