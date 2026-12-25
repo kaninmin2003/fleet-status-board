@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fleet Status & Dispatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
+  <style>
+    :root {
+      --bg-page: #eef3f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #e7eef5;
+      --text-main: #0f172a;
+      --text-muted: #526074;
+      --border-soft: #d5dfea;
+      --accent: #0f766e;
+    }
+    html.dark {
+      --bg-page: #0d131f;
+      --bg-surface: #141d2e;
+      --bg-subtle: #1b273d;
+      --text-main: #eef3fb;
+      --text-muted: #9eb0c9;
+      --border-soft: #2a3a55;
+      --accent: #14b8a6;
+    }
+    body {
+      font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 10px 28px -20px rgba(15, 23, 42, 0.35);
+    }
+    .surface-subtle {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+    }
+    .text-muted { color: var(--text-muted); }
+    .field-input {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      outline: none;
+    }
+    .field-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.16);
+    }
+    .nav-tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 10px 22px -12px rgba(15, 118, 110, 0.8);
+    }
+    .table-wrap { overflow-x: auto; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    table.data-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: middle;
+    }
+    table.data-table tbody tr:hover { background: rgba(20, 184, 166, 0.06); }
+
+    .mobile-cards { display: none; }
+    @media (max-width: 767px) {
+      .desktop-table { display: none; }
+      .mobile-cards { display: grid; gap: 12px; }
+    }
+    body.force-desktop .desktop-table { display: block !important; }
+    body.force-desktop .mobile-cards { display: none !important; }
+    body.force-desktop .desktop-nav { display: flex !important; }
+    body.force-desktop .mobile-top-actions { display: none !important; }
+    body.force-mobile .desktop-table { display: none !important; }
+    body.force-mobile .mobile-cards { display: grid !important; gap: 12px; }
+    body.force-mobile .desktop-nav { display: none !important; }
+    body.force-mobile .mobile-top-actions { display: flex !important; }
+
+    #mobileDrawer { opacity: 0; transition: opacity 0.24s ease; }
+    #mobileDrawer.is-open { opacity: 1; }
+    #mobileDrawer .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #mobileDrawer.is-open .drawer-panel { transform: translateX(0); }
+
+    body.app-locked #appShell {
+      filter: blur(8px);
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen app-locked">
+
+  <!-- LOGIN OVERLAY -->
+  <div id="loginOverlay" class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4">
+    <div class="surface-card w-full max-w-md rounded-[32px] p-6 sm:p-8 space-y-6">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30">
+          <i data-lucide="truck" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-teal-600 dark:text-teal-400">Fleet Operations</p>
+          <h1 class="text-xl font-extrabold">เข้าสู่ระบบจัดการเดินรถ</h1>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">Username</label>
+          <input id="loginUsername" type="text" required autocomplete="username" class="field-input w-full rounded-2xl px-4 py-3 text-sm" placeholder="กรอกชื่อผู้ใช้งาน">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-muted mb-1.5">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" class="field-input w-full rounded-2xl px-4 py-3 text-sm" placeholder="กรอกรหัสผ่าน">
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-lg shadow-teal-600/25 transition">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- HEADER -->
+    <header class="surface-card rounded-[28px] px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-teal-600/25">
+          <i data-lucide="truck" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight truncate">Fleet Status & Dispatch</h1>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
+            <span id="liveDateText">-</span>
+            <span>•</span>
+            <span id="liveTimeText" class="font-semibold text-teal-600 dark:text-teal-400">-</span>
+            <span id="sessionBadge" class="px-2.5 py-0.5 rounded-full surface-subtle font-semibold text-[11px]">Guest</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mobile-top-actions flex md:hidden items-center gap-2">
+        <button id="btnMobileQuickDispatch" class="hidden px-3.5 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold">+ สั่งงาน</button>
+        <button id="btnOpenMobileDrawer" class="p-2.5 rounded-2xl surface-subtle" aria-label="เปิดเมนู">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="desktop-nav hidden md:flex flex-wrap items-center gap-2">
+        <div class="flex items-center surface-subtle rounded-2xl p-1 text-xs">
+          <button type="button" data-theme="system" class="theme-btn px-2.5 py-1.5 rounded-xl">Auto</button>
+          <button type="button" data-theme="light" class="theme-btn px-2.5 py-1.5 rounded-xl">Light</button>
+          <button type="button" data-theme="dark" class="theme-btn px-2.5 py-1.5 rounded-xl">Dark</button>
+        </div>
+
+        <div class="flex items-center surface-subtle rounded-2xl p-1 text-xs">
+          <button type="button" id="btnViewDesktop" class="px-3 py-1.5 rounded-xl whitespace-nowrap">Desktop</button>
+          <button type="button" id="btnViewMobile" class="px-3 py-1.5 rounded-xl whitespace-nowrap">Mobile</button>
+        </div>
+
+        <button id="btnOpenDispatch" class="hidden px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold whitespace-nowrap">+ บันทึกสั่งงาน</button>
+        <button id="btnExportExcel" class="px-3.5 py-2.5 rounded-2xl surface-subtle hover:border-teal-500 text-xs font-semibold whitespace-nowrap">Export Excel</button>
+        <button id="btnOpenAdminUsers" class="hidden px-3.5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold whitespace-nowrap">จัดการสิทธิ์</button>
+        <button id="btnLogout" class="px-3.5 py-2.5 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-semibold whitespace-nowrap">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <!-- KPI STRIP -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="surface-card rounded-3xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-muted">รถพร้อมใช้งาน</p>
+          <p id="kpiVehicleAvail" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+      </div>
+      <div class="surface-card rounded-3xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-muted">รถไม่ว่าง / ซ่อม / ยืม</p>
+          <p id="kpiVehicleOther" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center">
+          <i data-lucide="wrench" class="w-5 h-5"></i>
+        </div>
+      </div>
+      <div class="surface-card rounded-3xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-muted">คนขับว่างงาน</p>
+          <p id="kpiDriverAvail" class="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center">
+          <i data-lucide="user-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+      <div class="surface-card rounded-3xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-muted">คนขับติดงาน / ลา</p>
+          <p id="kpiDriverBusy" class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300 flex items-center justify-center">
+          <i data-lucide="user-x" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- DESKTOP TABS -->
+    <nav class="desktop-nav hidden md:flex flex-wrap gap-2">
+      <button data-tab="dispatches" class="nav-tab active px-4 py-2.5 rounded-2xl text-sm font-semibold">รายการสั่งงาน</button>
+      <button data-tab="vehicles" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">สถานะรถ</button>
+      <button data-tab="drivers" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">สถานะพนักงานขับรถ</button>
+      <button data-tab="fleet" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">ทะเบียนและรายชื่อ</button>
+      <button data-tab="master" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold">ข้อมูลตั้งต้น</button>
+    </nav>
+
+    <!-- TAB 1: DISPATCHES -->
+    <section id="tab-dispatches" class="tab-panel surface-card rounded-[28px] p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold">รายการสั่งงาน</h2>
+          <p class="text-xs text-muted">แสดง 10 รายการล่าสุด กด "เปิดดู" เพื่อดูรายละเอียดเต็ม</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <input id="dispatchSearch" type="text" class="field-input rounded-2xl px-3.5 py-2 text-sm flex-1 sm:w-64" placeholder="ค้นหาเลขที่เอกสาร / Job / คนขับ / ทะเบียน">
+          <select id="dispatchDriverFilter" class="field-input rounded-2xl px-3.5 py-2 text-sm">
+            <option value="">พนักงานขับรถทั้งหมด</option>
+          </select>
+          <button id="btnToggleShowAllDispatches" class="px-3.5 py-2 rounded-2xl surface-subtle text-xs font-semibold">แสดงทั้งหมด</button>
+        </div>
+      </div>
+
+      <div class="desktop-table table-wrap rounded-2xl border border-[var(--border-soft)]">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>วันที่สั่งงาน</th>
+              <th>วันที่ของงาน</th>
+              <th>ประเภท</th>
+              <th>เลขที่เอกสาร / Job</th>
+              <th>พนักงานขับรถ</th>
+              <th>ทะเบียนรถ</th>
+              <th class="text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="dispatchesBody"></tbody>
+        </table>
+      </div>
+      <div id="dispatchesCards" class="mobile-cards"></div>
+    </section>
+
+    <!-- TAB 2: VEHICLES -->
+    <section id="tab-vehicles" class="tab-panel hidden surface-card rounded-[28px] p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-extrabold">สถานะรถ</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="vehiclePlateSearch" type="text" class="field-input rounded-2xl px-3.5 py-2 text-sm w-52" placeholder="ค้นหาทะเบียน / รุ่น / คนขับ">
+          <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <button data-vfilter="all" class="vfilter-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white">ทั้งหมด</button>
+            <button data-vfilter="available" class="vfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">ว่าง</button>
+            <button data-vfilter="maintenance" class="vfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">จอดซ่อม</button>
+            <button data-vfilter="site" class="vfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">นอกพื้นที่</button>
+            <button data-vfilter="borrowed" class="vfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">ถูกยืม</button>
+          </div>
+        </div>
+      </div>
+      <div id="vehiclesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- TAB 3: DRIVERS -->
+    <section id="tab-drivers" class="tab-panel hidden surface-card rounded-[28px] p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-extrabold">สถานะพนักงานขับรถ</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input id="driverSearchInput" type="text" class="field-input rounded-2xl pl-3.5 pr-8 py-2 text-sm w-56" placeholder="ค้นหาชื่อ / เบอร์ / ทะเบียน">
+            <button id="btnClearDriverSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted">✕</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <button data-dfilter="all" class="dfilter-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white">ทั้งหมด</button>
+            <button data-dfilter="available" class="dfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">ว่างงาน</button>
+            <button data-dfilter="busy" class="dfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">ติดงาน</button>
+            <button data-dfilter="leave" class="dfilter-btn px-3.5 py-2 rounded-2xl surface-subtle">ลาหยุด</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="desktop-table table-wrap rounded-2xl border border-[var(--border-soft)]">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ชื่อพนักงาน</th>
+              <th>หัวลาก</th>
+              <th>ทะเบียน</th>
+              <th>เบอร์โทร</th>
+              <th>สถานะ</th>
+              <th>หมายเหตุ</th>
+              <th class="text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="driversStatusBody"></tbody>
+        </table>
+      </div>
+      <div id="driversStatusCards" class="mobile-cards"></div>
+    </section>
+
+    <!-- TAB 4: FLEET -->
+    <section id="tab-fleet" class="tab-panel hidden surface-card rounded-[28px] p-4 sm:p-6 space-y-5">
+      <h2 class="text-lg font-extrabold">ทะเบียนและรายชื่อพนักงานขับรถ</h2>
+      <form id="addFleetForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <input id="fleetName" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ชื่อพนักงานขับรถ">
+        <input id="fleetPhone" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เบอร์โทร">
+        <input id="fleetBrand" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ยี่ห้อ/รุ่นหัวลาก">
+        <input id="fleetPlate" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ทะเบียนรถ">
+        <button type="submit" class="rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold py-2.5">+ เพิ่มรายชื่อ</button>
+      </form>
+
+      <div class="desktop-table table-wrap rounded-2xl border border-[var(--border-soft)]">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ชื่อพนักงาน</th>
+              <th>เบอร์โทร</th>
+              <th>หัวลาก</th>
+              <th>ทะเบียน</th>
+              <th class="text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+      <div id="fleetCards" class="mobile-cards"></div>
+    </section>
+
+    <!-- TAB 5: MASTER DATA -->
+    <section id="tab-master" class="tab-panel hidden surface-card rounded-[28px] p-4 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-extrabold">ข้อมูลตั้งต้น (Master Data)</h2>
+        <div class="flex surface-subtle rounded-2xl p-1 text-xs font-semibold">
+          <button data-msub="jobs" class="master-subtab px-4 py-2 rounded-xl bg-teal-600 text-white">Job Code</button>
+          <button data-msub="locations" class="master-subtab px-4 py-2 rounded-xl text-muted">สถานที่ขึ้น-ลง</button>
+          <button data-msub="trailers" class="master-subtab px-4 py-2 rounded-xl text-muted">ทะเบียน/ข้อมูลหาง</button>
+        </div>
+      </div>
+
+      <div id="msub-jobs" class="master-panel space-y-4">
+        <form id="addMasterJobForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="mjCode" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="Job Code เช่น VPE-12-660377">
+          <input id="mjDefaultLoc" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="สถานที่อ้างอิง (ถ้ามี)">
+          <button type="submit" class="rounded-2xl bg-teal-600 text-white text-sm font-bold py-2.5">+ เพิ่ม Job Code</button>
+        </form>
+        <div class="table-wrap rounded-2xl border border-[var(--border-soft)]">
+          <table class="data-table">
+            <thead><tr><th>Job Code</th><th>สถานที่อ้างอิง</th><th class="text-right">จัดการ</th></tr></thead>
+            <tbody id="masterJobsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="msub-locations" class="master-panel hidden space-y-4">
+        <form id="addMasterLocationForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="mlName" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ชื่อสถานที่ขึ้น-ลงสินค้า">
+          <input id="mlNote" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="หมายเหตุ / จังหวัด">
+          <button type="submit" class="rounded-2xl bg-teal-600 text-white text-sm font-bold py-2.5">+ เพิ่มสถานที่</button>
+        </form>
+        <div class="table-wrap rounded-2xl border border-[var(--border-soft)]">
+          <table class="data-table">
+            <thead><tr><th>ชื่อสถานที่</th><th>หมายเหตุ</th><th class="text-right">จัดการ</th></tr></thead>
+            <tbody id="masterLocationsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="msub-trailers" class="master-panel hidden space-y-4">
+        <form id="addMasterTrailerForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input id="mtPlate" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ทะเบียนหาง / เลขหาง">
+          <input id="mtType" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ประเภทหาง เช่น หางพื้นเรียบ">
+          <input id="mtNote" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="หมายเหตุ">
+          <button type="submit" class="rounded-2xl bg-teal-600 text-white text-sm font-bold py-2.5">+ เพิ่มข้อมูลหาง</button>
+        </form>
+        <div class="table-wrap rounded-2xl border border-[var(--border-soft)]">
+          <table class="data-table">
+            <thead><tr><th>ทะเบียน/สเปกหาง</th><th>ประเภท</th><th>หมายเหตุ</th><th class="text-right">จัดการ</th></tr></thead>
+            <tbody id="masterTrailersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MOBILE DRAWER -->
+  <div id="mobileDrawer" class="fixed inset-0 z-[80] hidden bg-slate-950/55 backdrop-blur-sm md:hidden">
+    <div class="drawer-panel surface-card ml-auto h-full w-[84vw] max-w-sm p-5 flex flex-col justify-between overflow-y-auto">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs text-muted">เมนูนำทาง</p>
+            <p id="drawerSessionBadge" class="text-sm font-bold">Guest</p>
+          </div>
+          <button data-close="mobileDrawer" class="w-9 h-9 rounded-2xl surface-subtle flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="space-y-1.5 text-sm font-semibold">
+          <button data-tab="dispatches" class="nav-tab drawer-nav-tab active w-full text-left px-4 py-3 rounded-2xl">รายการสั่งงาน</button>
+          <button data-tab="vehicles" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">สถานะรถ</button>
+          <button data-tab="drivers" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">สถานะพนักงานขับรถ</button>
+          <button data-tab="fleet" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">ทะเบียนและรายชื่อ</button>
+          <button data-tab="master" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl">ข้อมูลตั้งต้น</button>
+        </div>
+
+        <div class="surface-subtle rounded-2xl p-3 space-y-2 text-xs">
+          <p class="text-muted font-semibold">ธีมหน้าจอ</p>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-theme="system" class="theme-btn py-2 rounded-xl surface-card">Auto</button>
+            <button type="button" data-theme="light" class="theme-btn py-2 rounded-xl surface-card">Light</button>
+            <button type="button" data-theme="dark" class="theme-btn py-2 rounded-xl surface-card">Dark</button>
+          </div>
+          <p class="text-muted font-semibold pt-1">โหมดมุมมอง</p>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="drawerViewDesktop" class="py-2 rounded-xl surface-card">Desktop</button>
+            <button type="button" id="drawerViewMobile" class="py-2 rounded-xl surface-card">Mobile</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-4">
+        <button id="drawerExportExcel" class="w-full py-3 rounded-2xl surface-subtle text-sm font-semibold">Export Excel</button>
+        <button id="drawerOpenAdminUsers" class="hidden w-full py-3 rounded-2xl bg-indigo-600 text-white text-sm font-semibold">จัดการสิทธิ์ผู้ใช้</button>
+        <button id="drawerLogout" class="w-full py-3 rounded-2xl bg-rose-500 text-white text-sm font-semibold">ออกจากระบบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPATCH MODAL -->
+  <div id="dispatchModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-2.5 sm:p-4 overflow-y-auto">
+    <div class="surface-card w-full max-w-4xl rounded-[32px] p-4 sm:p-6 my-auto max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="dispatchModalTitle" class="text-lg sm:text-xl font-extrabold">บันทึกการสั่งงาน</h3>
+          <p class="text-xs text-muted">พิมพ์ค้นหาชื่อคนขับ ระบบจะจับคู่ทะเบียนหัวลากให้อัตโนมัติ</p>
+        </div>
+        <button data-close="dispatchModal" class="w-9 h-9 rounded-2xl surface-subtle flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="dispatchForm" class="space-y-4">
+        <input id="dpEditId" type="hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div>
+            <label class="block text-xs text-muted mb-1">วันที่ของงาน</label>
+            <input id="dpWorkDate" type="date" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" required>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">ประเภทเอกสาร</label>
+            <select id="dpDocType" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm">
+              <option value="job">ใบงาน</option>
+              <option value="clear">ใบเคลียร์</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">เลขที่เอกสาร</label>
+            <input id="dpDocNo" type="text" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น DOC-2026-001">
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1">Job Code</label>
+            <input id="dpJobCode" list="fleetJobDatalist" autocomplete="off" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น VPE-12-660377" required>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs sm:text-sm font-bold">รายการรถ / พนักงาน / หาง / สถานที่ขึ้น-ลง / เรทและเงินติดใบงาน</p>
+            <button type="button" id="btnAddDispatchUnit" class="px-3.5 py-1.5 rounded-2xl bg-teal-600/15 text-teal-700 dark:text-teal-300 text-xs font-bold shrink-0">+ เพิ่มคันในใบงานนี้</button>
+          </div>
+          <div id="dispatchUnitsWrap" class="space-y-3"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-muted mb-1">สินค้าที่ขนส่ง (สรุปรวม)</label>
+          <textarea id="dpCargoSummary" rows="2" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ถ้าเว้นว่าง ระบบจะสรุปจากรายการสินค้าของแต่ละคัน"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs sm:text-sm font-medium cursor-pointer">
+          <input id="dpSyncStatus" type="checkbox" checked class="w-4 h-4 rounded accent-teal-600">
+          <span>อัปเดตสถานะคนขับเป็น "ติดงาน" และรถเป็น "นอกพื้นที่ (ไซต์งาน)" อัตโนมัติหลังบันทึก</span>
+        </label>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm">บันทึกสั่งงาน</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DRIVER MANAGE MODAL -->
+  <div id="driverManageModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="surface-card w-full max-w-md rounded-[32px] p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold">อัปเดตสถานะพนักงานขับรถ</h3>
+          <p id="dmDriverName" class="text-xs text-muted"></p>
+        </div>
+        <button data-close="driverManageModal" class="w-9 h-9 rounded-2xl surface-subtle flex items-center justify-center">✕</button>
+      </div>
+      <form id="driverManageForm" class="space-y-3.5">
+        <input id="dmDriverId" type="hidden">
+        <div>
+          <label class="block text-xs text-muted mb-1">สถานะ</label>
+          <select id="dmStatus" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm">
+            <option value="available">ว่างงาน</option>
+            <option value="busy">ติดงาน</option>
+            <option value="leave">ลาหยุด</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-muted mb-1">หมายเหตุ</label>
+          <input id="dmNote" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น ใบงาน / ลาป่วย">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm">บันทึกสถานะ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FLEET EDIT MODAL -->
+  <div id="fleetEditModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="surface-card w-full max-w-md rounded-[32px] p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">แก้ไขข้อมูลทะเบียนและคนขับ</h3>
+        <button data-close="fleetEditModal" class="w-9 h-9 rounded-2xl surface-subtle flex items-center justify-center">✕</button>
+      </div>
+      <form id="fleetEditForm" class="space-y-3">
+        <input id="feDriverId" type="hidden">
+        <input id="feName" required class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ชื่อพนักงานขับรถ">
+        <input id="fePhone" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เบอร์โทร">
+        <input id="feBrand" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ยี่ห้อ/รุ่นหัวลาก">
+        <input id="fePlate" required class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="ทะเบียนรถ">
+        <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm">บันทึกการแก้ไข</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN USERS MODAL -->
+  <div id="adminUsersModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="surface-card w-full max-w-lg rounded-[32px] p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">จัดการบัญชีและสิทธิ์ (Admin)</h3>
+        <button data-close="adminUsersModal" class="w-9 h-9 rounded-2xl surface-subtle flex items-center justify-center">✕</button>
+      </div>
+      <form id="saveUserRoleForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input id="roleUsername" required class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="Username">
+        <input id="rolePassword" type="password" class="field-input rounded-2xl px-3.5 py-2.5 text-sm" placeholder="รหัสผ่าน (เว้นว่างถ้าไม่เปลี่ยน)">
+        <select id="roleSelect" class="field-input rounded-2xl px-3.5 py-2.5 text-sm">
+          <option value="viewer">Viewer</option>
+          <option value="planner">Planner</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button type="submit" class="rounded-2xl bg-indigo-600 text-white text-sm font-bold py-2.5">บันทึกบัญชี</button>
+      </form>
+      <div id="usersRoleList" class="space-y-2 text-xs"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
