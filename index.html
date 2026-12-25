@@ -66,32 +66,52 @@
       box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
     }
     body.app-locked #mainApp { filter: blur(6px); pointer-events: none; user-select: none; }
+
+    /* Responsive + Force Desktop/Mobile Menu Collapse */
+    .mobile-menu-trigger { display: inline-flex; }
+    .desktop-header-actions { display: none; }
+    .desktop-nav-tabs { display: none; }
+
+    @media (min-width: 1024px) {
+      .mobile-menu-trigger { display: none; }
+      .desktop-header-actions { display: flex; }
+      .desktop-nav-tabs { display: flex; }
+    }
+
+    body.force-mobile .mobile-menu-trigger { display: inline-flex !important; }
+    body.force-mobile .desktop-header-actions { display: none !important; }
+    body.force-mobile .desktop-nav-tabs { display: none !important; }
     body.force-mobile .desktop-table-wrap { display: none !important; }
     body.force-mobile .mobile-cards-wrap { display: grid !important; }
+
+    body.force-desktop .mobile-menu-trigger { display: none !important; }
+    body.force-desktop .desktop-header-actions { display: flex !important; }
+    body.force-desktop .desktop-nav-tabs { display: flex !important; }
     body.force-desktop .desktop-table-wrap { display: block !important; }
     body.force-desktop .mobile-cards-wrap { display: none !important; }
   </style>
 </head>
 <body class="app-locked min-h-screen">
-  <div id="mainApp" class="max-w-7xl mx-auto p-3 sm:p-5 space-y-5">
+  <div id="mainApp" class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4 sm:space-y-5">
     <!-- Header -->
     <header class="surface-card rounded-3xl p-4 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-teal-500/15 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-teal-500/15 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
             <i data-lucide="truck" class="w-6 h-6"></i>
           </div>
-          <div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight leading-tight">Fleet Status Board</h1>
-            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] text-muted mt-1">
-              <span id="liveClock">-</span>
-              <span>•</span>
-              <span id="sessionBadge" class="px-2.5 py-0.5 rounded-full surface-subtle font-medium text-slate-700 dark:text-slate-200">Guest • Role: Viewer</span>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-2xl font-bold tracking-tight leading-tight truncate">Fleet Status Board</h1>
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-[13px] text-muted mt-0.5">
+              <span id="liveClock" class="truncate">-</span>
+              <span class="hidden sm:inline">•</span>
+              <span id="sessionBadge" class="hidden sm:inline-block px-2.5 py-0.5 rounded-full surface-subtle font-medium text-slate-700 dark:text-slate-200">Guest • Role: Viewer</span>
             </div>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
+        <!-- Desktop Actions -->
+        <div class="desktop-header-actions flex-wrap items-center gap-2 text-[13px] font-semibold">
           <div class="inline-flex rounded-xl surface-subtle p-1">
             <button type="button" class="theme-btn px-2.5 py-1.5 rounded-lg" data-theme="light" title="สว่าง">☀️</button>
             <button type="button" class="theme-btn px-2.5 py-1.5 rounded-lg" data-theme="dark" title="มืด">🌙</button>
@@ -119,10 +139,21 @@
             ออกจากระบบ
           </button>
         </div>
+
+        <!-- Mobile Compact Trigger -->
+        <div class="mobile-menu-trigger items-center gap-2 shrink-0">
+          <button type="button" id="btnMobileQuickDispatch" class="hidden px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">
+            + สั่งงาน
+          </button>
+          <button type="button" id="btnOpenMobileDrawer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl surface-subtle text-xs font-semibold" aria-label="เปิดเมนู">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+            <span>เมนู</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Navigation Tabs (1-5) -->
-      <nav class="flex flex-wrap gap-2 pt-1">
+      <!-- Desktop Navigation Tabs (1-5) -->
+      <nav class="desktop-nav-tabs flex-wrap gap-2 pt-1">
         <button type="button" class="nav-tab active px-4 py-2.5 rounded-xl text-sm font-semibold" data-tab="dispatches">1. รายการสั่งงานล่าสุด</button>
         <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-xl text-sm font-semibold" data-tab="vehicles">2. สถานะรถ</button>
         <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-xl text-sm font-semibold" data-tab="drivers">3. สถานะพนักงานขับรถ</button>
@@ -158,9 +189,9 @@
           <h2 class="text-lg sm:text-xl font-bold">รายการสั่งงานล่าสุด</h2>
           <p class="text-[13px] text-muted">แสดง 10 รายการล่าสุดเป็นค่าเริ่มต้น หรือกด "แสดงทั้งหมด"</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <input id="dispatchSearch" class="field-input rounded-xl px-3.5 py-2 text-sm w-64" placeholder="ค้นหา Job Code / คนขับ / ทะเบียน / สถานที่...">
-          <select id="dispatchDriverFilter" class="field-input rounded-xl px-3.5 py-2 text-sm">
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <input id="dispatchSearch" class="field-input rounded-xl px-3.5 py-2 text-sm w-full sm:w-64" placeholder="ค้นหา Job Code / คนขับ / ทะเบียน / สถานที่...">
+          <select id="dispatchDriverFilter" class="field-input rounded-xl px-3.5 py-2 text-sm flex-1 sm:flex-initial">
             <option value="">พนักงานขับรถทั้งหมด</option>
           </select>
           <button type="button" id="btnToggleShowAllDispatches" class="px-4 py-2 rounded-xl surface-subtle text-sm font-medium hover:bg-teal-500/10">แสดงทั้งหมด</button>
@@ -269,7 +300,7 @@
       <div id="fleetCards" class="mobile-cards-wrap hidden grid-cols-1 gap-3"></div>
     </section>
 
-    <!-- TAB 5: ข้อมูล (หัวข้อใหม่แยกอิสระ: Job Code / ชื่อสถานที่ / ข้อมูลหาง) -->
+    <!-- TAB 5: ข้อมูล -->
     <section id="tab-master" class="tab-panel hidden surface-card rounded-3xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-[var(--border-soft)]">
         <div>
@@ -283,7 +314,6 @@
         </div>
       </div>
 
-      <!-- Subtab: Job Code (ไม่มีชื่อลูกค้า) -->
       <div id="msub-jobs" class="master-panel space-y-4">
         <form id="addMasterJobForm" class="surface-subtle rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <input id="mjCode" class="field-input md:col-span-5 rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium" placeholder="Job Code (เช่น GIT-25-09-0490-ECE)" required>
@@ -304,7 +334,6 @@
         </div>
       </div>
 
-      <!-- Subtab: ชื่อสถานที่ -->
       <div id="msub-locations" class="master-panel hidden space-y-4">
         <form id="addMasterLocationForm" class="surface-subtle rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <input id="mlName" class="field-input md:col-span-4 rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium" placeholder="ชื่อสถานที่ (เช่น LCB_C0 / Silamas yard 7)" required>
@@ -327,7 +356,6 @@
         </div>
       </div>
 
-      <!-- Subtab: ข้อมูลหาง -->
       <div id="msub-trailers" class="master-panel hidden space-y-4">
         <form id="addMasterTrailerForm" class="surface-subtle rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <input id="mtPlate" class="field-input md:col-span-4 rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium" placeholder="ทะเบียน/สเปกหาง (เช่น G+6/4+2/4+8/6)" required>
@@ -350,6 +378,58 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobileDrawer" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-sm">
+    <div class="surface-card w-[min(320px,86vw)] h-full rounded-l-3xl p-5 flex flex-col justify-between gap-4 overflow-y-auto shadow-2xl">
+      <div class="space-y-4">
+        <div class="flex items-start justify-between gap-2 pb-3 border-b border-[var(--border-soft)]">
+          <div>
+            <p class="text-xs font-bold text-teal-600 dark:text-teal-400">เมนูนำทาง</p>
+            <p id="drawerSessionBadge" class="text-sm font-bold mt-0.5">Guest • Role: Viewer</p>
+          </div>
+          <button type="button" data-close="mobileDrawer" class="px-2.5 py-1 rounded-lg surface-subtle text-sm">✕</button>
+        </div>
+
+        <nav class="flex flex-col gap-1.5 text-sm font-semibold">
+          <button type="button" class="nav-tab drawer-nav-tab active w-full text-left px-4 py-2.5 rounded-xl" data-tab="dispatches">1. รายการสั่งงานล่าสุด</button>
+          <button type="button" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-2.5 rounded-xl" data-tab="vehicles">2. สถานะรถ</button>
+          <button type="button" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-2.5 rounded-xl" data-tab="drivers">3. สถานะพนักงานขับรถ</button>
+          <button type="button" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-2.5 rounded-xl" data-tab="fleet">4. ข้อมูลทะเบียน &amp; คนขับ</button>
+          <button type="button" class="nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-2.5 rounded-xl" data-tab="master">5. ข้อมูล</button>
+        </nav>
+
+        <div class="space-y-2 pt-2 border-t border-[var(--border-soft)]">
+          <p class="text-xs text-muted font-semibold">ธีมสี</p>
+          <div class="grid grid-cols-3 gap-1.5 surface-subtle p-1 rounded-xl text-xs font-semibold">
+            <button type="button" class="theme-btn py-2 rounded-lg" data-theme="light">☀️ สว่าง</button>
+            <button type="button" class="theme-btn py-2 rounded-lg" data-theme="dark">🌙 มืด</button>
+            <button type="button" class="theme-btn py-2 rounded-lg" data-theme="system">🖥️ ระบบ</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs text-muted font-semibold">มุมมองหน้าจอ</p>
+          <div class="grid grid-cols-2 gap-1.5 surface-subtle p-1 rounded-xl text-xs font-semibold">
+            <button type="button" id="drawerViewDesktop" class="py-2 rounded-lg">คอมพิวเตอร์</button>
+            <button type="button" id="drawerViewMobile" class="py-2 rounded-lg bg-teal-600 text-white">มือถือ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-3 border-t border-[var(--border-soft)] text-sm font-semibold">
+        <button type="button" id="drawerExportExcel" class="w-full py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          ส่งออก Excel
+        </button>
+        <button type="button" id="drawerOpenAdminUsers" class="hidden w-full py-2.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+          ตั้งสิทธิ์ผู้ใช้
+        </button>
+        <button type="button" id="drawerLogout" class="w-full py-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300">
+          ออกจากระบบ
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Login Overlay -->
