@@ -111,23 +111,31 @@
     .desktop-header-actions { display: none; }
     .desktop-nav-tabs { display: none; }
 
-    @media (min-width: 1024px) {
+    @media (min-width: 1200px) {
       .mobile-menu-trigger { display: none; }
       .desktop-header-actions { display: flex; }
       .desktop-nav-tabs { display: flex; }
     }
 
+    /* เมื่อสลับเป็นโหมดมือถือ หรือบังคับย่อหน้าจอ */
     body.force-mobile .mobile-menu-trigger { display: inline-flex !important; }
     body.force-mobile .desktop-header-actions { display: none !important; }
     body.force-mobile .desktop-nav-tabs { display: none !important; }
     body.force-mobile .desktop-table-wrap { display: none !important; }
     body.force-mobile .mobile-cards-wrap { display: grid !important; }
 
-    body.force-desktop .mobile-menu-trigger { display: none !important; }
-    body.force-desktop .desktop-header-actions { display: flex !important; }
+    /* โหมดคอมพิวเตอร์: คงแท็บ 1-5 ไว้ด้านนอกเสมอ แต่ถ้าจอย่อ (<1200px) ให้ยุบปุ่มเครื่องมือไปไว้ในเมนู */
     body.force-desktop .desktop-nav-tabs { display: flex !important; }
     body.force-desktop .desktop-table-wrap { display: block !important; }
     body.force-desktop .mobile-cards-wrap { display: none !important; }
+    @media (min-width: 1200px) {
+      body.force-desktop .mobile-menu-trigger { display: none !important; }
+      body.force-desktop .desktop-header-actions { display: flex !important; }
+    }
+    @media (max-width: 1199px) {
+      body.force-desktop .mobile-menu-trigger { display: inline-flex !important; }
+      body.force-desktop .desktop-header-actions { display: none !important; }
+    }
   </style>
 </head>
 <body class="app-locked min-h-screen">
@@ -141,20 +149,20 @@
           </div>
           <div class="min-w-0 flex-1 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-lg sm:text-2xl font-bold tracking-tight leading-tight">Fleet Status Board</h1>
-              <span id="sessionBadge" class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-indigo-50/90 dark:bg-indigo-500/15 border border-indigo-200/70 dark:border-indigo-400/25 text-xs font-semibold text-indigo-700 dark:text-indigo-200">
+              <h1 class="text-lg sm:text-2xl font-bold tracking-tight leading-tight whitespace-nowrap">Fleet Status Board</h1>
+              <span id="sessionBadge" class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-indigo-50/90 dark:bg-indigo-500/15 border border-indigo-200/70 dark:border-indigo-400/25 text-xs font-semibold text-indigo-700 dark:text-indigo-200 whitespace-nowrap">
                 Guest • Role: Viewer
               </span>
             </div>
 
             <!-- แถบวันที่ & เวลา แยกสัดส่วนชัดเจน -->
             <div id="dateTimeBar" class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-teal-50/90 dark:bg-teal-500/10 border border-teal-200/70 dark:border-teal-400/20 px-3 py-1.5 text-xs text-teal-900 dark:text-teal-100">
-              <span class="inline-flex items-center gap-1 font-semibold">
+              <span class="inline-flex items-center gap-1 font-semibold whitespace-nowrap">
                 <i data-lucide="calendar" class="w-3.5 h-3.5 text-teal-600 dark:text-teal-300"></i>
                 <span id="liveDateText">-</span>
               </span>
               <span class="text-teal-400 dark:text-teal-500">•</span>
-              <span class="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-200 tabular-nums">
+              <span class="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-200 tabular-nums whitespace-nowrap">
                 <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                 <span id="liveTimeText">-</span>
               </span>
@@ -164,36 +172,36 @@
 
         <!-- Desktop Actions -->
         <div class="desktop-header-actions flex-wrap items-center gap-2 text-[13px] font-semibold shrink-0">
-          <div class="inline-flex rounded-2xl surface-subtle p-1">
+          <div class="inline-flex rounded-2xl surface-subtle p-1 shrink-0">
             <button type="button" class="theme-btn px-2.5 py-1.5 rounded-xl" data-theme="light" title="สว่าง">☀️</button>
             <button type="button" class="theme-btn px-2.5 py-1.5 rounded-xl" data-theme="dark" title="มืด">🌙</button>
             <button type="button" class="theme-btn px-2.5 py-1.5 rounded-xl" data-theme="system" title="ตามระบบ">🖥️</button>
           </div>
 
-          <div class="inline-flex rounded-2xl surface-subtle p-1">
-            <button type="button" id="btnViewDesktop" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white">คอมพิวเตอร์</button>
-            <button type="button" id="btnViewMobile" class="px-3 py-1.5 rounded-xl">มือถือ</button>
+          <div class="inline-flex rounded-2xl surface-subtle p-1 shrink-0">
+            <button type="button" id="btnViewDesktop" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white whitespace-nowrap">คอมพิวเตอร์</button>
+            <button type="button" id="btnViewMobile" class="px-3 py-1.5 rounded-xl whitespace-nowrap">มือถือ</button>
           </div>
 
-          <button type="button" id="btnExportExcel" class="px-3.5 py-2 rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 hover:bg-emerald-100/80">
+          <button type="button" id="btnExportExcel" class="px-3.5 py-2 rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 hover:bg-emerald-100/80 whitespace-nowrap">
             Excel
           </button>
 
-          <button type="button" id="btnOpenDispatch" class="hidden px-4 py-2 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white shadow-sm">
+          <button type="button" id="btnOpenDispatch" class="hidden px-4 py-2 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white shadow-sm whitespace-nowrap">
             + บันทึกสั่งงาน
           </button>
 
-          <button type="button" id="btnOpenAdminUsers" class="hidden px-3.5 py-2 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-400/25 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100/80">
+          <button type="button" id="btnOpenAdminUsers" class="hidden px-3.5 py-2 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-400/25 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100/80 whitespace-nowrap">
             ตั้งสิทธิ์ผู้ใช้
           </button>
 
-          <button type="button" id="btnLogout" class="px-3.5 py-2 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-400/25 text-rose-600 dark:text-rose-200 hover:bg-rose-100/80">
+          <button type="button" id="btnLogout" class="px-3.5 py-2 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-400/25 text-rose-600 dark:text-rose-200 hover:bg-rose-100/80 whitespace-nowrap">
             ออกจากระบบ
           </button>
         </div>
 
-        <!-- Mobile Compact Trigger -->
-        <div class="mobile-menu-trigger flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+        <!-- Compact / Mobile Menu Trigger -->
+        <div class="mobile-menu-trigger items-center gap-1.5 shrink-0">
           <button type="button" id="btnMobileQuickDispatch" class="hidden px-3 py-2 rounded-2xl bg-teal-600 text-white text-xs font-semibold shadow-sm whitespace-nowrap">
             + สั่งงาน
           </button>
@@ -204,13 +212,13 @@
         </div>
       </div>
 
-      <!-- Desktop Navigation Tabs (1-5) -->
+      <!-- Navigation Tabs (1-5) คงไว้นอกเมนูเสมอในโหมดคอมพิวเตอร์ -->
       <nav class="desktop-nav-tabs flex-wrap gap-2 pt-1">
-        <button type="button" class="nav-tab active px-4 py-2.5 rounded-2xl text-sm font-semibold" data-tab="dispatches">1. รายการสั่งงานล่าสุด</button>
-        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold" data-tab="vehicles">2. สถานะรถ</button>
-        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold" data-tab="drivers">3. สถานะพนักงานขับรถ</button>
-        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold" data-tab="fleet">4. ข้อมูลทะเบียน &amp; คนขับ</button>
-        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold" data-tab="master">5. ข้อมูล</button>
+        <button type="button" class="nav-tab active px-4 py-2.5 rounded-2xl text-sm font-semibold whitespace-nowrap" data-tab="dispatches">1. รายการสั่งงานล่าสุด</button>
+        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold whitespace-nowrap" data-tab="vehicles">2. สถานะรถ</button>
+        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold whitespace-nowrap" data-tab="drivers">3. สถานะพนักงานขับรถ</button>
+        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold whitespace-nowrap" data-tab="fleet">4. ข้อมูลทะเบียน &amp; คนขับ</button>
+        <button type="button" class="nav-tab surface-subtle px-4 py-2.5 rounded-2xl text-sm font-semibold whitespace-nowrap" data-tab="master">5. ข้อมูล</button>
       </nav>
     </header>
 
@@ -242,7 +250,7 @@
           <p class="text-[13px] text-muted">แสดง 10 รายการล่าสุดเป็นค่าเริ่มต้น หรือกด "แสดงทั้งหมด"</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          <input id="dispatchSearch" class="field-input rounded-2xl px-3.5 py-2 text-sm w-full sm:w-64" placeholder="ค้นหา Job Code / คนขับ / ทะเบียน / สถานที่...">
+          <input id="dispatchSearch" class="field-input rounded-2xl px-3.5 py-2 text-sm w-full sm:w-64" placeholder="ค้นหา Job Code / เอกสาร / คนขับ / ทะเบียน...">
           <select id="dispatchDriverFilter" class="field-input rounded-2xl px-3.5 py-2 text-sm flex-1 sm:flex-initial">
             <option value="">พนักงานขับรถทั้งหมด</option>
           </select>
@@ -257,6 +265,7 @@
               <th class="px-3.5 py-3">ลำดับ</th>
               <th class="px-3.5 py-3">วันที่สั่งงาน</th>
               <th class="px-3.5 py-3">วันที่ของงาน</th>
+              <th class="px-3.5 py-3">เอกสาร</th>
               <th class="px-3.5 py-3">Job Code</th>
               <th class="px-3.5 py-3">พนักงานขับรถ</th>
               <th class="px-3.5 py-3">ทะเบียน</th>
@@ -516,13 +525,20 @@
 
       <form id="dispatchForm" class="space-y-4 min-w-0">
         <input id="dpEditId" type="hidden">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 min-w-0">
           <div class="min-w-0">
             <label class="block text-[13px] text-muted mb-1">วันที่ของงาน</label>
             <input id="dpWorkDate" type="date" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" required>
           </div>
           <div class="min-w-0">
-            <label class="block text-[13px] text-muted mb-1">Job Code</label>
+            <label class="block text-[13px] text-muted mb-1">ประเภทเอกสาร</label>
+            <select id="dpDocType" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm font-medium">
+              <option value="job">ใบงาน</option>
+              <option value="clear">ใบเคลียร์</option>
+            </select>
+          </div>
+          <div class="min-w-0">
+            <label class="block text-[13px] text-muted mb-1">Job Code / เลขที่เอกสาร</label>
             <input id="dpJobCode" list="fleetJobDatalist" autocomplete="off" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" placeholder="เช่น VPE-12-660377" required>
           </div>
         </div>
