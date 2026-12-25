@@ -1,8 +1,8 @@
-import { initializeApp } from "[https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js](https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js)";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, getDoc, doc,
   onSnapshot, serverTimestamp
-} from "[https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js](https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js)";
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -59,6 +59,12 @@ const esc = (v = "") => String(v)
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 const canOperate = () => ["planner", "admin"].includes(currentRole);
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+}
 
 // ---------------------------------------------------------------------------
 // 1) Pastel UI Helpers: Toast, Choice Dialog & Form Modal
@@ -459,6 +465,7 @@ function applySession(session, showToastNotice = false) {
   renderMasterJobs();
   renderMasterLocations();
   renderMasterTrailers();
+  refreshIcons();
 
   if (showToastNotice) {
     showToast("เข้าสู่ระบบแล้ว", { type: "success", description: badgeText });
@@ -1527,8 +1534,8 @@ window.toggleUserActive = async (id, nextActive) => {
 async function ensureXLSX() {
   if (typeof window.XLSX !== "undefined") return window.XLSX;
   const sources = [
-    "[https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js](https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js)",
-    "[https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js](https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js)"
+    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
   ];
   for (const src of sources) {
     try {
@@ -1618,4 +1625,4 @@ try {
   applySession(null, false);
 }
 
-lucide.createIcons();
+refreshIcons();
