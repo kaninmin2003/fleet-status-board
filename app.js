@@ -1,8 +1,8 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { initializeApp } from "[https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js](https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js)";
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, getDoc, doc,
   onSnapshot, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+} from "[https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js](https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js)";
 import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -28,6 +28,14 @@ const ROLE_LABELS = {
   planner: "Planner",
   viewer: "Viewer"
 };
+
+const DOC_TYPE_LABELS = {
+  job: "ใบงาน",
+  clear: "ใบเคลียร์"
+};
+
+const getDocType = (item = {}) => (item.docType === "clear" ? "clear" : "job");
+const getDocTypeLabel = (item = {}) => DOC_TYPE_LABELS[getDocType(item)];
 
 let currentSession = null;
 let currentRole = "viewer";
@@ -295,8 +303,8 @@ function applyViewMode(mode) {
   if (mode === "desktop") document.body.classList.add("force-desktop");
   if (mode === "mobile") document.body.classList.add("force-mobile");
 
-  btnDesktop.className = mode === "desktop" ? "px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "px-3 py-1.5 rounded-xl";
-  btnMobile.className = mode === "mobile" ? "px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "px-3 py-1.5 rounded-xl";
+  btnDesktop.className = mode === "desktop" ? "px-3 py-1.5 rounded-xl bg-teal-600 text-white whitespace-nowrap" : "px-3 py-1.5 rounded-xl whitespace-nowrap";
+  btnMobile.className = mode === "mobile" ? "px-3 py-1.5 rounded-xl bg-teal-600 text-white whitespace-nowrap" : "px-3 py-1.5 rounded-xl whitespace-nowrap";
   drawerViewDesktop.className = mode === "desktop" ? "py-2 rounded-xl bg-teal-600 text-white" : "py-2 rounded-xl";
   drawerViewMobile.className = mode === "mobile" ? "py-2 rounded-xl bg-teal-600 text-white" : "py-2 rounded-xl";
 }
@@ -368,11 +376,12 @@ function openDispatchModal(existingItem = null) {
   form.reset();
   document.getElementById("dpEditId").value = existingItem?.id || "";
   document.getElementById("dispatchModalTitle").textContent = existingItem
-    ? `แก้ไขใบสั่งงาน: ${existingItem.jobCode || existingItem.job || ""}`
-    : "บันทึกการสั่งงาน)";
+    ? `แก้ไข${getDocTypeLabel(existingItem)}: ${existingItem.jobCode || existingItem.job || ""}`
+    : "บันทึกการสั่งงาน";
 
   if (existingItem) {
     document.getElementById("dpWorkDate").value = (existingItem.workDate || existingItem.date || "").slice(0, 10);
+    document.getElementById("dpDocType").value = getDocType(existingItem);
     document.getElementById("dpJobCode").value = existingItem.jobCode || existingItem.job || "";
     document.getElementById("dpCargoSummary").value = existingItem.cargo || existingItem.note || "";
     document.getElementById("dpSyncStatus").checked = false;
@@ -388,6 +397,7 @@ function openDispatchModal(existingItem = null) {
     });
   } else {
     document.getElementById("dpWorkDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("dpDocType").value = "job";
     document.getElementById("dpSyncStatus").checked = true;
     resetDispatchUnits();
   }
@@ -765,6 +775,14 @@ function getDispatchUnits(item) {
   }];
 }
 
+function renderDocBadge(item) {
+  const isClear = getDocType(item) === "clear";
+  const label = getDocTypeLabel(item);
+  return isClear
+    ? `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200">${esc(label)}</span>`
+    : `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200">${esc(label)}</span>`;
+}
+
 function renderDispatches() {
   const kw = document.getElementById("dispatchSearch").value.trim().toLowerCase();
   const drv = document.getElementById("dispatchDriverFilter").value;
@@ -775,8 +793,9 @@ function renderDispatches() {
     const driversText = units.map((u) => u.driver).join(" ");
     const placesText = units.map((u) => `${u.pickup || ""} ${u.dropoff || ""}`).join(" ");
     const platesText = units.map((u) => `${u.plate} ${u.trailer || ""}`).join(" ");
+    const docLabel = getDocTypeLabel(item);
     const matchDriver = !drv || driversText.includes(drv);
-    const matchKw = !kw || [item.jobCode, item.job, driversText, platesText, placesText, item.cargo]
+    const matchKw = !kw || [item.jobCode, item.job, docLabel, driversText, platesText, placesText, item.cargo]
       .some((x) => String(x || "").toLowerCase().includes(kw));
     return matchDriver && matchKw;
   });
@@ -797,6 +816,7 @@ function renderDispatches() {
         <td class="px-3.5 py-3.5 font-medium">${idx + 1}</td>
         <td class="px-3.5 py-3.5 whitespace-nowrap">${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</td>
         <td class="px-3.5 py-3.5 whitespace-nowrap">${esc(formatThaiDate(item.workDate || item.date))}</td>
+        <td class="px-3.5 py-3.5 whitespace-nowrap">${renderDocBadge(item)}</td>
         <td class="px-3.5 py-3.5 font-semibold text-teal-600 dark:text-teal-300">${esc(item.jobCode || item.job || "-")}</td>
         <td class="px-3.5 py-3.5">${driverSummary}</td>
         <td class="px-3.5 py-3.5">${plateSummary}</td>
@@ -809,15 +829,18 @@ function renderDispatches() {
         </td>
       </tr>
     `;
-  }).join("") || `<tr><td colspan="7" class="px-3.5 py-7 text-center text-muted">ไม่พบรายการสั่งงาน</td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="px-3.5 py-7 text-center text-muted">ไม่พบรายการสั่งงาน</td></tr>`;
 
   document.getElementById("dispatchesCards").innerHTML = list.map((item, idx) => {
     const units = getDispatchUnits(item);
     return `
       <div class="surface-subtle rounded-3xl p-4 space-y-2 text-xs">
-        <div class="flex justify-between font-semibold">
+        <div class="flex items-center justify-between gap-2 font-semibold">
           <span>#${idx + 1} • ${esc(item.jobCode || item.job || "-")}</span>
-          <span class="text-teal-600 dark:text-teal-300">${esc(units.map((u) => u.plate).join(", "))}</span>
+          <div class="flex items-center gap-1.5">
+            ${renderDocBadge(item)}
+            <span class="text-teal-600 dark:text-teal-300">${esc(units.map((u) => u.plate).join(", "))}</span>
+          </div>
         </div>
         <p class="text-muted">สั่งงาน: ${esc(formatThaiDate(item.createdAt || item.orderDate || item.date))}</p>
         <p class="text-muted">วันงาน: ${esc(formatThaiDate(item.workDate || item.date))}</p>
@@ -875,6 +898,7 @@ window.openDispatchDetail = (id) => {
   if (!item) return;
   const units = getDispatchUnits(item);
   const jobCode = esc(item.jobCode || item.job || "-");
+  const docLabel = esc(getDocTypeLabel(item));
 
   const unitCards = units.map((u, i) => `
     <div class="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-4 space-y-2.5">
@@ -900,13 +924,19 @@ window.openDispatchDetail = (id) => {
     <div class="w-full max-w-2xl rounded-[32px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700">
         <div>
-          <p class="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">รายละเอียดใบสั่งงาน</p>
+          <p class="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">รายละเอียด${docLabel}</p>
           <h3 class="text-2xl font-extrabold mt-0.5">${jobCode}</h3>
         </div>
         <div class="flex items-center gap-2">
+          ${renderDocBadge(item)}
           <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200">${units.length} คัน</span>
           <button type="button" data-close-detail class="w-9 h-9 rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-sm flex items-center justify-center">✕</button>
         </div>
+      </div>
+
+      <div class="rounded-2xl bg-indigo-50/80 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-200">เอกสาร</span>
+        <span class="text-sm font-bold text-indigo-900 dark:text-indigo-100">${docLabel} เลขที่ ${jobCode}</span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -986,10 +1016,12 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
 
   const cargoSummary = document.getElementById("dpCargoSummary").value.trim()
     || units.map((u) => u.cargo).filter(Boolean).join(" / ");
+  const docType = document.getElementById("dpDocType").value === "clear" ? "clear" : "job";
   const jobCode = document.getElementById("dpJobCode").value.trim();
 
   const payload = {
     workDate: document.getElementById("dpWorkDate").value,
+    docType,
     jobCode,
     cargo: cargoSummary,
     driver: units[0].driver,
@@ -1011,9 +1043,10 @@ document.getElementById("dispatchForm").onsubmit = async (e) => {
 
   if (document.getElementById("dpSyncStatus").checked) {
     const syncTasks = [];
+    const docLabel = DOC_TYPE_LABELS[docType];
     units.forEach((u) => {
       const drv = drivers.find((d) => d.name === u.driver);
-      if (drv) syncTasks.push(updateDoc(doc(db, "drivers", drv.id), { status: "busy", note: `Job: ${jobCode}` }));
+      if (drv) syncTasks.push(updateDoc(doc(db, "drivers", drv.id), { status: "busy", note: `${docLabel}: ${jobCode}` }));
       const veh = vehicles.find((v) => v.plate === u.plate);
       if (veh) syncTasks.push(updateDoc(doc(db, "vehicles", veh.id), { status: "site" }));
     });
@@ -1494,8 +1527,8 @@ window.toggleUserActive = async (id, nextActive) => {
 async function ensureXLSX() {
   if (typeof window.XLSX !== "undefined") return window.XLSX;
   const sources = [
-    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
-    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+    "[https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js](https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js)",
+    "[https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js](https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js)"
   ];
   for (const src of sources) {
     try {
@@ -1529,6 +1562,7 @@ const handleExportExcel = async () => {
     const dispatchSummary = dispatches.map((d) => {
       const units = getDispatchUnits(d);
       return {
+        DocType: getDocTypeLabel(d),
         JobCode: d.jobCode || d.job || "",
         OrderDate: formatThaiDate(d.createdAt || d.orderDate || d.date),
         WorkDate: formatThaiDate(d.workDate || d.date),
@@ -1541,6 +1575,7 @@ const handleExportExcel = async () => {
     });
 
     const dispatchUnits = dispatches.flatMap((d) => getDispatchUnits(d).map((u, idx) => ({
+      DocType: getDocTypeLabel(d),
       JobCode: d.jobCode || d.job || "",
       WorkDate: formatThaiDate(d.workDate || d.date),
       UnitNo: idx + 1,
@@ -1554,8 +1589,8 @@ const handleExportExcel = async () => {
       Cargo: u.cargo || ""
     })));
 
-    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchSummary, { JobCode: "", OrderDate: "", WorkDate: "", CargoSummary: "", UnitCount: 0, Drivers: "", Plates: "", CreatedBy: "" }), "Dispatches_Summary");
-    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchUnits, { JobCode: "", WorkDate: "", UnitNo: "", Driver: "", Plate: "", Trailer: "", Pickup: "", Dropoff: "", FuelRate: "", JobMoney: "", Cargo: "" }), "Dispatch_Units");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchSummary, { DocType: "", JobCode: "", OrderDate: "", WorkDate: "", CargoSummary: "", UnitCount: 0, Drivers: "", Plates: "", CreatedBy: "" }), "Dispatches_Summary");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, dispatchUnits, { DocType: "", JobCode: "", WorkDate: "", UnitNo: "", Driver: "", Plate: "", Trailer: "", Pickup: "", Dropoff: "", FuelRate: "", JobMoney: "", Cargo: "" }), "Dispatch_Units");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, vehicles.map((v) => ({ Plate: v.plate || "", Brand: v.brand || "", DriverName: v.driverName || "", Status: VEHICLE_LABELS[v.status] || v.status || "available" })), { Plate: "", Brand: "", DriverName: "", Status: "" }), "Vehicles");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, drivers.map((d) => ({ Name: d.name || "", Phone: d.phone || "", Brand: d.brand || "", Plate: d.plate || "", Status: DRIVER_LABELS[d.status] || d.status || "available", Note: d.note || "" })), { Name: "", Phone: "", Brand: "", Plate: "", Status: "", Note: "" }), "Drivers");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterJobs.map((j) => ({ JobCode: j.code || "", DefaultLocation: j.defaultLocation || "" })), { JobCode: "", DefaultLocation: "" }), "Master_Jobs");
