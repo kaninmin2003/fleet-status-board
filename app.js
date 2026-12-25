@@ -597,7 +597,7 @@ function syncDispatchDatalists() {
   ensureDatalist("fleetJobDatalist").innerHTML = masterJobs
     .map((j) => `<option value="${esc(j.code)}" label="${esc(j.defaultLocation || "")}"></option>`).join("");
   ensureDatalist("fleetLocationDatalist").innerHTML = masterLocations
-    .map((l) => `<option value="${esc(l.name)}" label="${esc(l.type || "")}"></option>`).join("");
+    .map((l) => `<option value="${esc(l.name)}" label="${esc(l.note || "")}"></option>`).join("");
   ensureDatalist("fleetTrailerDatalist").innerHTML = masterTrailers
     .map((t) => `<option value="${esc(t.plate)}" label="${esc(t.type || "")}"></option>`).join("");
 }
@@ -1333,7 +1333,6 @@ document.getElementById("addMasterLocationForm").onsubmit = async (e) => {
   if (!canOperate()) return showToast("ไม่มีสิทธิ์", { type: "warning" });
   await addDoc(collection(db, "master_locations"), {
     name: document.getElementById("mlName").value.trim(),
-    type: document.getElementById("mlType").value.trim(),
     note: document.getElementById("mlNote").value.trim(),
     createdAt: serverTimestamp()
   });
@@ -1345,7 +1344,6 @@ function renderMasterLocations() {
   document.getElementById("masterLocationsBody").innerHTML = masterLocations.map((l) => `
     <tr>
       <td class="px-4 py-3.5 font-semibold">${esc(l.name)}</td>
-      <td class="px-4 py-3.5">${esc(l.type || "-")}</td>
       <td class="px-4 py-3.5">${esc(l.note || "-")}</td>
       <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
@@ -1354,7 +1352,7 @@ function renderMasterLocations() {
         ` : "-"}
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="4" class="px-4 py-7 text-center text-muted">ยังไม่มีข้อมูลสถานที่</td></tr>`;
+  `).join("") || `<tr><td colspan="3" class="px-4 py-7 text-center text-muted">ยังไม่มีข้อมูลสถานที่</td></tr>`;
 }
 
 document.getElementById("addMasterTrailerForm").onsubmit = async (e) => {
@@ -1393,28 +1391,34 @@ window.editMasterItem = async (colName, id) => {
   if (!cur) return;
 
   const isJob = colName === "master_jobs";
+  const isLocation = colName === "master_locations";
   const fields = isJob
     ? [
         { name: "v1", label: "Job Code", value: cur.code || "", required: true },
         { name: "v2", label: "สถานที่อ้างอิง", value: cur.defaultLocation || "" }
       ]
-    : [
-        { name: "v1", label: colName === "master_locations" ? "ชื่อสถานที่" : "ทะเบียน/สเปกหาง", value: cur.name || cur.plate || "", required: true },
-        { name: "v2", label: "ประเภท", value: cur.type || "" },
-        { name: "v3", label: "หมายเหตุ", value: cur.note || "" }
-      ];
+    : isLocation
+      ? [
+          { name: "v1", label: "ชื่อสถานที่", value: cur.name || "", required: true },
+          { name: "v2", label: "หมายเหตุ / จังหวัด", value: cur.note || "" }
+        ]
+      : [
+          { name: "v1", label: "ทะเบียน/สเปกหาง", value: cur.plate || "", required: true },
+          { name: "v2", label: "ประเภท", value: cur.type || "" },
+          { name: "v3", label: "หมายเหตุ", value: cur.note || "" }
+        ];
 
   const value = await openFormModal({
     title: "แก้ไขข้อมูล",
-    badge: isJob ? "Job Code" : colName === "master_locations" ? "ชื่อสถานที่" : "ข้อมูลหาง",
+    badge: isJob ? "Job Code" : isLocation ? "ชื่อสถานที่" : "ข้อมูลหาง",
     fields
   });
   if (!value?.v1) return;
 
   const payload = isJob
     ? { code: value.v1, defaultLocation: value.v2 }
-    : colName === "master_locations"
-      ? { name: value.v1, type: value.v2, note: value.v3 }
+    : isLocation
+      ? { name: value.v1, note: value.v2 }
       : { plate: value.v1, type: value.v2, note: value.v3 };
 
   await updateDoc(doc(db, colName, id), payload);
@@ -1555,7 +1559,7 @@ const handleExportExcel = async () => {
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, vehicles.map((v) => ({ Plate: v.plate || "", Brand: v.brand || "", DriverName: v.driverName || "", Status: VEHICLE_LABELS[v.status] || v.status || "available" })), { Plate: "", Brand: "", DriverName: "", Status: "" }), "Vehicles");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, drivers.map((d) => ({ Name: d.name || "", Phone: d.phone || "", Brand: d.brand || "", Plate: d.plate || "", Status: DRIVER_LABELS[d.status] || d.status || "available", Note: d.note || "" })), { Name: "", Phone: "", Brand: "", Plate: "", Status: "", Note: "" }), "Drivers");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterJobs.map((j) => ({ JobCode: j.code || "", DefaultLocation: j.defaultLocation || "" })), { JobCode: "", DefaultLocation: "" }), "Master_Jobs");
-    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterLocations.map((l) => ({ Location: l.name || "", Type: l.type || "", Note: l.note || "" })), { Location: "", Type: "", Note: "" }), "Master_Locations");
+    XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterLocations.map((l) => ({ Location: l.name || "", Note: l.note || "" })), { Location: "", Note: "" }), "Master_Locations");
     XLSX.utils.book_append_sheet(wb, buildSheetWithCols(XLSX, masterTrailers.map((t) => ({ Trailer: t.plate || "", Type: t.type || "", Note: t.note || "" })), { Trailer: "", Type: "", Note: "" }), "Master_Trailers");
 
     const filename = `fleet-report-${new Date().toISOString().slice(0, 10)}.xlsx`;
