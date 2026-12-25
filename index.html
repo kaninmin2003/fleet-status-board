@@ -14,6 +14,10 @@
     tailwind.config = { darkMode: "class" };
   </script>
   <style>
+
+    @media (min-width: 768px) {
+  body:not(.force-mobile) #mobileDrawer { display: none !important; }
+}
     :root {
       --bg-page: #eef3f8;
       --bg-surface: #ffffff;
@@ -412,7 +416,7 @@
   </div>
 
   <!-- MOBILE DRAWER -->
-  <div id="mobileDrawer" class="fixed inset-0 z-[80] hidden bg-slate-950/55 backdrop-blur-sm md:hidden">
+  <div id="mobileDrawer" class="fixed inset-0 z-[80] hidden bg-slate-950/55 backdrop-blur-sm">
     <div class="drawer-panel surface-card ml-auto h-full w-[84vw] max-w-sm p-5 flex flex-col justify-between overflow-y-auto">
       <div class="space-y-4">
         <div class="flex items-center justify-between">
@@ -558,7 +562,7 @@
       </form>
     </div>
   </div>
-
+  
   <!-- ADMIN USERS MODAL -->
   <div id="adminUsersModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
     <div class="surface-card w-full max-w-lg rounded-[32px] p-6 space-y-4 max-h-[88vh] overflow-y-auto">
