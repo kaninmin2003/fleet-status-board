@@ -653,30 +653,30 @@ function addDispatchUnitRow(prefill = {}) {
       </div>
       <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ทะเบียนหาง</label>
-        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เลือก/พิมพ์หาง" value="${esc(prefill.trailer || "")}">
+        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="" value="${esc(prefill.trailer || "")}">
       </div>
       <div class="min-w-0">
-        <label class="block text-xs text-muted mb-1">สินค้าที่ขนส่ง (คันนี้)</label>
-        <input class="unit-cargo field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น เหล็กแผ่น / ตู้ 40 ฟุต" value="${esc(prefill.cargo || "")}">
+        <label class="block text-xs text-muted mb-1">สินค้าที่ขนส่ง</label>
+        <input class="unit-cargo field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="" value="${esc(prefill.cargo || "")}">
       </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-4 gap-3 min-w-0">
       <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ที่ขึ้นสินค้า</label>
-        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น LCB_C0" value="${esc(prefill.pickup || "")}">
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="" value="${esc(prefill.pickup || "")}">
       </div>
       <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ที่ลงสินค้า</label>
-        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น Silamas yard 7" value="${esc(prefill.dropoff || "")}">
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="" value="${esc(prefill.dropoff || "")}">
       </div>
       <div class="min-w-0">
-        <label class="block text-xs text-muted mb-1">เรทน้ำมัน (คันนี้)</label>
-        <input class="unit-fuel field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น 1000" value="${esc(prefill.fuelRate || "")}">
+        <label class="block text-xs text-muted mb-1">เรทน้ำมัน</label>
+        <input class="unit-fuel field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="" value="${esc(prefill.fuelRate || "")}">
       </div>
       <div class="min-w-0">
-        <label class="block text-xs text-muted mb-1">เงินติดใบงาน (คันนี้)</label>
-        <input class="unit-money field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น 100" value="${esc(prefill.jobMoney || "")}">
+        <label class="block text-xs text-muted mb-1">เงินเดินทาง</label>
+        <input class="unit-money field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="" value="${esc(prefill.jobMoney || "")}">
       </div>
     </div>
   `;
