@@ -53,32 +53,32 @@ const esc = (v = "") => String(v)
 const canOperate = () => ["planner", "admin"].includes(currentRole);
 
 // ---------------------------------------------------------------------------
-// 1) UI Helpers: Toast & Choice Dialog
+// 1) Pastel UI Helpers: Toast, Choice Dialog & Form Modal
 // ---------------------------------------------------------------------------
-function showToast(message, { type = "info", description = "", duration = 2600 } = {}) {
+function showToast(message, { type = "info", description = "", duration = 2800 } = {}) {
   let stack = document.getElementById("fleetToastStack");
   if (!stack) {
     stack = document.createElement("div");
     stack.id = "fleetToastStack";
-    stack.className = "fixed bottom-4 right-4 z-[90] flex flex-col gap-2 w-[min(360px,92vw)] pointer-events-none";
+    stack.className = "fixed bottom-4 right-4 z-[110] flex flex-col gap-2 w-[min(350px,92vw)] pointer-events-none";
     document.body.appendChild(stack);
   }
 
   const palette = {
-    success: "border-emerald-500/40 bg-white/95 dark:bg-slate-900/95 text-emerald-700 dark:text-emerald-300",
-    error:   "border-rose-500/40 bg-white/95 dark:bg-slate-900/95 text-rose-700 dark:text-rose-300",
-    warning: "border-amber-500/40 bg-white/95 dark:bg-slate-900/95 text-amber-700 dark:text-amber-300",
-    info:    "border-teal-500/40 bg-white/95 dark:bg-slate-900/95 text-teal-700 dark:text-teal-300"
+    success: "border-emerald-200/90 dark:border-emerald-400/30 bg-emerald-50/95 dark:bg-slate-900/95 text-emerald-900 dark:text-emerald-200",
+    error:   "border-rose-200/90 dark:border-rose-400/30 bg-rose-50/95 dark:bg-slate-900/95 text-rose-900 dark:text-rose-200",
+    warning: "border-amber-200/90 dark:border-amber-400/30 bg-amber-50/95 dark:bg-slate-900/95 text-amber-900 dark:text-amber-200",
+    info:    "border-sky-200/90 dark:border-sky-400/30 bg-sky-50/95 dark:bg-slate-900/95 text-sky-900 dark:text-sky-200"
   };
 
   const el = document.createElement("div");
-  el.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-xl backdrop-blur transition-all duration-200 ${palette[type] || palette.info}`;
+  el.className = `pointer-events-auto rounded-3xl border px-4 py-3.5 shadow-lg backdrop-blur transition-all duration-200 ${palette[type] || palette.info}`;
   el.innerHTML = `
     <div class="flex items-start justify-between gap-3">
       <div class="text-sm font-bold leading-snug">${esc(message)}</div>
-      <button type="button" class="text-xs opacity-70 hover:opacity-100" aria-label="ปิด">✕</button>
+      <button type="button" class="w-6 h-6 rounded-full bg-white/70 dark:bg-slate-800 text-xs flex items-center justify-center shrink-0" aria-label="ปิด">✕</button>
     </div>
-    ${description ? `<div class="mt-1 text-xs text-slate-600 dark:text-slate-300">${esc(description)}</div>` : ""}
+    ${description ? `<div class="mt-1 text-xs opacity-85">${esc(description)}</div>` : ""}
   `;
 
   const remove = () => {
@@ -101,28 +101,28 @@ function openChoiceDialog({
 }) {
   return new Promise((resolve) => {
     const backdrop = document.createElement("div");
-    backdrop.className = "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4";
+    backdrop.className = "fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4";
 
     const variantClass = {
       primary: "bg-teal-600 hover:bg-teal-500 text-white",
-      danger:  "bg-rose-600 hover:bg-rose-500 text-white",
-      warning: "bg-amber-500 hover:bg-amber-400 text-slate-950",
-      ghost:   "bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100"
+      danger:  "bg-rose-500 hover:bg-rose-400 text-white",
+      warning: "bg-amber-200 hover:bg-amber-300 text-amber-950",
+      ghost:   "bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100"
     };
 
     backdrop.innerHTML = `
-      <div class="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
+      <div class="w-full max-w-md rounded-[32px] border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div>
-            ${badge ? `<span class="inline-block mb-1.5 rounded-full bg-teal-500/15 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:text-teal-300">${esc(badge)}</span>` : ""}
+            ${badge ? `<span class="inline-block mb-1.5 rounded-full bg-indigo-100/90 dark:bg-indigo-500/20 px-3 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-200">${esc(badge)}</span>` : ""}
             <h3 class="text-lg font-extrabold leading-snug">${esc(title)}</h3>
           </div>
-          <button type="button" data-close-dialog class="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+          <button type="button" data-close-dialog class="w-9 h-9 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center">✕</button>
         </div>
         ${message ? `<p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">${esc(message)}</p>` : ""}
         <div class="flex flex-wrap justify-end gap-2 pt-2">
           ${choices.map((c, i) => `
-            <button type="button" data-choice="${esc(c.value)}" class="px-4 py-2.5 rounded-xl text-sm font-semibold transition ${variantClass[c.variant || (i === choices.length - 1 ? "primary" : "ghost")]}">
+            <button type="button" data-choice="${esc(c.value)}" class="px-4 py-2.5 rounded-2xl text-sm font-semibold transition ${variantClass[c.variant || (i === choices.length - 1 ? "primary" : "ghost")]}">
               ${esc(c.label)}
             </button>
           `).join("")}
@@ -144,6 +144,62 @@ function openChoiceDialog({
     });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(backdrop);
+  });
+}
+
+function openFormModal({ title, badge = "แก้ไขข้อมูล", fields = [], submitLabel = "บันทึก" }) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4";
+
+    backdrop.innerHTML = `
+      <form class="w-full max-w-md rounded-[32px] border border-indigo-100 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block rounded-full bg-indigo-100/90 dark:bg-indigo-500/20 px-3 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-200">${esc(badge)}</span>
+            <h3 class="text-xl font-extrabold mt-1.5">${esc(title)}</h3>
+          </div>
+          <button type="button" data-cancel-form class="w-9 h-9 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="space-y-3">
+          ${fields.map((f) => `
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">${esc(f.label)}</label>
+              <input name="${esc(f.name)}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}" ${f.required ? "required" : ""} class="field-input w-full rounded-2xl px-4 py-2.5 text-sm">
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-cancel-form class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold shadow-sm">${esc(submitLabel)}</button>
+        </div>
+      </form>
+    `;
+
+    const form = backdrop.querySelector("form");
+    const cleanup = (val) => {
+      document.removeEventListener("keydown", onKey);
+      backdrop.remove();
+      resolve(val);
+    };
+    const onKey = (e) => { if (e.key === "Escape") cleanup(null); };
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop || e.target.closest("[data-cancel-form]")) cleanup(null);
+    });
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const data = {};
+      fields.forEach((f) => {
+        data[f.name] = form.elements[f.name]?.value.trim() || "";
+      });
+      cleanup(data);
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(backdrop);
+    form.querySelector("input")?.focus();
   });
 }
 
@@ -175,9 +231,10 @@ function formatMoney(val) {
 
 function updateClock() {
   const now = new Date();
-  const time = now.toLocaleTimeString("th-TH", { hour12: false });
-  const el = document.getElementById("liveClock");
-  if (el) el.textContent = `${formatThaiDate(now)} เวลา ${time} น.`;
+  const dateEl = document.getElementById("liveDateText");
+  const timeEl = document.getElementById("liveTimeText");
+  if (dateEl) dateEl.textContent = formatThaiDate(now);
+  if (timeEl) timeEl.textContent = `${now.toLocaleTimeString("th-TH", { hour12: false })} น.`;
 }
 setInterval(updateClock, 1000);
 updateClock();
@@ -211,7 +268,7 @@ document.querySelectorAll(".theme-btn").forEach((btn) => {
 applyTheme(localStorage.getItem("fleet_theme") || "system");
 
 // ---------------------------------------------------------------------------
-// 4) Layout Controls & Mobile Drawer
+// 4) Layout Controls & Animated Mobile Drawer
 // ---------------------------------------------------------------------------
 const VIEW_KEY = "fleet_view_mode";
 const btnDesktop = document.getElementById("btnViewDesktop");
@@ -220,22 +277,34 @@ const drawerViewDesktop = document.getElementById("drawerViewDesktop");
 const drawerViewMobile = document.getElementById("drawerViewMobile");
 const mobileDrawer = document.getElementById("mobileDrawer");
 
+function openMobileDrawer() {
+  mobileDrawer.classList.remove("hidden");
+  requestAnimationFrame(() => mobileDrawer.classList.add("is-open"));
+}
+
+function closeMobileDrawer() {
+  mobileDrawer.classList.remove("is-open");
+  setTimeout(() => {
+    if (!mobileDrawer.classList.contains("is-open")) mobileDrawer.classList.add("hidden");
+  }, 280);
+}
+
 function applyViewMode(mode) {
   localStorage.setItem(VIEW_KEY, mode);
   document.body.classList.remove("force-desktop", "force-mobile");
   if (mode === "desktop") document.body.classList.add("force-desktop");
   if (mode === "mobile") document.body.classList.add("force-mobile");
 
-  btnDesktop.className = mode === "desktop" ? "px-3 py-1.5 rounded-lg bg-teal-600 text-white" : "px-3 py-1.5 rounded-lg";
-  btnMobile.className = mode === "mobile" ? "px-3 py-1.5 rounded-lg bg-teal-600 text-white" : "px-3 py-1.5 rounded-lg";
-  drawerViewDesktop.className = mode === "desktop" ? "py-2 rounded-lg bg-teal-600 text-white" : "py-2 rounded-lg";
-  drawerViewMobile.className = mode === "mobile" ? "py-2 rounded-lg bg-teal-600 text-white" : "py-2 rounded-lg";
+  btnDesktop.className = mode === "desktop" ? "px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "px-3 py-1.5 rounded-xl";
+  btnMobile.className = mode === "mobile" ? "px-3 py-1.5 rounded-xl bg-teal-600 text-white" : "px-3 py-1.5 rounded-xl";
+  drawerViewDesktop.className = mode === "desktop" ? "py-2 rounded-xl bg-teal-600 text-white" : "py-2 rounded-xl";
+  drawerViewMobile.className = mode === "mobile" ? "py-2 rounded-xl bg-teal-600 text-white" : "py-2 rounded-xl";
 }
 
 btnDesktop.onclick = () => applyViewMode("desktop");
 btnMobile.onclick = () => applyViewMode("mobile");
-drawerViewDesktop.onclick = () => { applyViewMode("desktop"); mobileDrawer.classList.add("hidden"); };
-drawerViewMobile.onclick = () => { applyViewMode("mobile"); mobileDrawer.classList.add("hidden"); };
+drawerViewDesktop.onclick = () => { applyViewMode("desktop"); closeMobileDrawer(); };
+drawerViewMobile.onclick = () => { applyViewMode("mobile"); closeMobileDrawer(); };
 
 const savedViewMode = localStorage.getItem(VIEW_KEY);
 if (savedViewMode === "desktop" || savedViewMode === "mobile") applyViewMode(savedViewMode);
@@ -246,27 +315,27 @@ function activateTab(tabName) {
     t.classList.toggle("active", isMatch);
     if (t.classList.contains("drawer-nav-tab")) {
       t.className = isMatch
-        ? "nav-tab drawer-nav-tab active w-full text-left px-4 py-2.5 rounded-xl"
-        : "nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-2.5 rounded-xl";
+        ? "nav-tab drawer-nav-tab active w-full text-left px-4 py-3 rounded-2xl"
+        : "nav-tab drawer-nav-tab surface-subtle w-full text-left px-4 py-3 rounded-2xl";
     } else {
       t.classList.toggle("surface-subtle", !isMatch);
     }
   });
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
   document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
-  mobileDrawer.classList.add("hidden");
+  closeMobileDrawer();
 }
 
 document.querySelectorAll(".nav-tab").forEach((tab) => {
   tab.onclick = () => activateTab(tab.dataset.tab);
 });
 
-document.getElementById("btnOpenMobileDrawer").onclick = () => mobileDrawer.classList.remove("hidden");
+document.getElementById("btnOpenMobileDrawer").onclick = openMobileDrawer;
 mobileDrawer.addEventListener("click", (e) => {
-  if (e.target === mobileDrawer) mobileDrawer.classList.add("hidden");
+  if (e.target === mobileDrawer) closeMobileDrawer();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") mobileDrawer.classList.add("hidden");
+  if (e.key === "Escape" && mobileDrawer.classList.contains("is-open")) closeMobileDrawer();
 });
 
 document.querySelectorAll(".master-subtab").forEach((btn) => {
@@ -283,7 +352,11 @@ document.querySelectorAll(".master-subtab").forEach((btn) => {
 });
 
 document.querySelectorAll("[data-close]").forEach((btn) => {
-  btn.onclick = () => document.getElementById(btn.dataset.close)?.classList.add("hidden");
+  btn.onclick = () => {
+    const targetId = btn.dataset.close;
+    if (targetId === "mobileDrawer") closeMobileDrawer();
+    else document.getElementById(targetId)?.classList.add("hidden");
+  };
 });
 
 function openDispatchModal(existingItem = null) {
@@ -326,7 +399,7 @@ document.getElementById("btnMobileQuickDispatch").onclick = () => openDispatchMo
 
 const openAdminUsersModal = () => {
   if (currentRole === "admin") {
-    mobileDrawer.classList.add("hidden");
+    closeMobileDrawer();
     document.getElementById("adminUsersModal").classList.remove("hidden");
   }
 };
@@ -410,7 +483,7 @@ document.getElementById("loginForm").onsubmit = async (e) => {
 };
 
 const handleLogout = async () => {
-  mobileDrawer.classList.add("hidden");
+  closeMobileDrawer();
   const choice = await openChoiceDialog({
     badge: "ยืนยันการทำรายการ",
     title: "ออกจากระบบหรือไม่?",
@@ -536,7 +609,7 @@ function findDriverByInput(raw) {
 }
 
 // ---------------------------------------------------------------------------
-// 6) Multi-unit Dispatch Form
+// 6) Multi-unit Dispatch Form (Mobile-Safe Width)
 // ---------------------------------------------------------------------------
 function resetDispatchUnits() {
   const wrap = document.getElementById("dispatchUnitsWrap");
@@ -553,57 +626,57 @@ function addDispatchUnitRow(prefill = {}) {
   ).join("");
 
   const card = document.createElement("div");
-  card.className = "dispatch-unit surface-subtle rounded-2xl p-4 space-y-3";
+  card.className = "dispatch-unit surface-subtle rounded-3xl p-3.5 sm:p-4 space-y-3 min-w-0";
   card.innerHTML = `
     <div class="flex items-center justify-between text-[13px] font-semibold">
-      <span class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300">คันที่ ${idx}</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-teal-100/90 dark:bg-teal-500/20 text-teal-800 dark:text-teal-200">คันที่ ${idx}</span>
       ${idx > 1 ? `<button type="button" class="btn-remove-unit text-rose-500 hover:underline">ลบคันนี้</button>` : ""}
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-      <div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 min-w-0">
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">พนักงานขับรถ (พิมพ์ค้นหาได้)</label>
-        <div class="flex gap-1.5">
-          <input type="text" list="fleetDriverDatalist" autocomplete="off" class="unit-driver field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="พิมพ์ชื่อ..." value="${esc(prefill.driver || "")}" required>
-          <button type="button" class="btn-clear-driver px-2.5 py-1.5 rounded-xl border border-[var(--border-soft)] text-xs">✕</button>
+        <div class="flex gap-1.5 min-w-0">
+          <input type="text" list="fleetDriverDatalist" autocomplete="off" class="unit-driver field-input flex-1 rounded-2xl px-3 py-2 text-[13.5px]" placeholder="พิมพ์ชื่อ..." value="${esc(prefill.driver || "")}" required>
+          <button type="button" class="btn-clear-driver px-2.5 py-1.5 rounded-2xl border border-[var(--border-soft)] text-xs shrink-0">✕</button>
         </div>
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ทะเบียนหัวลาก</label>
-        <div class="flex gap-1.5">
-          <select class="unit-plate field-input w-full rounded-xl px-3 py-2 text-[13.5px]" disabled required>
+        <div class="flex gap-1.5 min-w-0">
+          <select class="unit-plate field-input flex-1 rounded-2xl px-3 py-2 text-[13.5px]" disabled required>
             <option value="">-- ทะเบียน --</option>
             ${plateOpts}
           </select>
-          <button type="button" class="btn-swap-plate px-2.5 py-1.5 rounded-xl border border-[var(--border-soft)] text-xs whitespace-nowrap">เปลี่ยนคัน</button>
+          <button type="button" class="btn-swap-plate px-2.5 py-1.5 rounded-2xl border border-[var(--border-soft)] text-xs whitespace-nowrap shrink-0">เปลี่ยนคัน</button>
         </div>
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ทะเบียนหาง</label>
-        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เลือก/พิมพ์หาง" value="${esc(prefill.trailer || "")}">
+        <input list="fleetTrailerDatalist" autocomplete="off" class="unit-trailer field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เลือก/พิมพ์หาง" value="${esc(prefill.trailer || "")}">
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">สินค้าที่ขนส่ง (คันนี้)</label>
-        <input class="unit-cargo field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น เหล็กแผ่น / ตู้ 40 ฟุต" value="${esc(prefill.cargo || "")}">
+        <input class="unit-cargo field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น เหล็กแผ่น / ตู้ 40 ฟุต" value="${esc(prefill.cargo || "")}">
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-      <div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 min-w-0">
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ที่ขึ้นสินค้า</label>
-        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น LCB_C0" value="${esc(prefill.pickup || "")}">
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-pickup field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น LCB_C0" value="${esc(prefill.pickup || "")}">
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">ที่ลงสินค้า</label>
-        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น Silamas yard 7" value="${esc(prefill.dropoff || "")}">
+        <input list="fleetLocationDatalist" autocomplete="off" class="unit-dropoff field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น Silamas yard 7" value="${esc(prefill.dropoff || "")}">
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">เรทน้ำมัน (คันนี้)</label>
-        <input class="unit-fuel field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น 1000" value="${esc(prefill.fuelRate || "")}">
+        <input class="unit-fuel field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น 1000" value="${esc(prefill.fuelRate || "")}">
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="block text-xs text-muted mb-1">เงินติดใบงาน (คันนี้)</label>
-        <input class="unit-money field-input w-full rounded-xl px-3 py-2 text-[13.5px]" placeholder="เช่น 100" value="${esc(prefill.jobMoney || "")}">
+        <input class="unit-money field-input w-full rounded-2xl px-3 py-2 text-[13.5px]" placeholder="เช่น 100" value="${esc(prefill.jobMoney || "")}">
       </div>
     </div>
   `;
@@ -728,10 +801,10 @@ function renderDispatches() {
         <td class="px-3.5 py-3.5">${driverSummary}</td>
         <td class="px-3.5 py-3.5">${plateSummary}</td>
         <td class="px-3.5 py-3.5 text-right whitespace-nowrap space-x-1">
-          <button onclick="openDispatchDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg surface-subtle hover:bg-teal-500/15 text-xs font-medium">เปิดดู</button>
+          <button onclick="openDispatchDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-xl surface-subtle hover:bg-teal-500/15 text-xs font-medium">เปิดดู</button>
           ${allowEdit ? `
-            <button onclick="editDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 text-xs font-medium">แก้ไข</button>
-            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-500/25 text-xs font-medium">ลบ</button>
+            <button onclick="editDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 text-xs font-medium">แก้ไข</button>
+            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100/90 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 text-xs font-medium">ลบ</button>
           ` : ""}
         </td>
       </tr>
@@ -741,7 +814,7 @@ function renderDispatches() {
   document.getElementById("dispatchesCards").innerHTML = list.map((item, idx) => {
     const units = getDispatchUnits(item);
     return `
-      <div class="surface-subtle rounded-2xl p-4 space-y-2 text-xs">
+      <div class="surface-subtle rounded-3xl p-4 space-y-2 text-xs">
         <div class="flex justify-between font-semibold">
           <span>#${idx + 1} • ${esc(item.jobCode || item.job || "-")}</span>
           <span class="text-teal-600 dark:text-teal-300">${esc(units.map((u) => u.plate).join(", "))}</span>
@@ -750,10 +823,10 @@ function renderDispatches() {
         <p class="text-muted">วันงาน: ${esc(formatThaiDate(item.workDate || item.date))}</p>
         <p>คนขับ: ${esc(units.map((u) => u.driver).join(", "))}</p>
         <div class="flex gap-2">
-          <button onclick="openDispatchDetail('${esc(item.id)}')" class="flex-1 py-2 rounded-xl bg-teal-600 text-white font-medium">เปิดดูรายละเอียด</button>
+          <button onclick="openDispatchDetail('${esc(item.id)}')" class="flex-1 py-2 rounded-2xl bg-teal-600 text-white font-medium">เปิดดูรายละเอียด</button>
           ${allowEdit ? `
-            <button onclick="editDispatchById('${esc(item.id)}')" class="px-3 py-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 font-medium">แก้ไข</button>
-            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-300 font-medium">ลบ</button>
+            <button onclick="editDispatchById('${esc(item.id)}')" class="px-3 py-2 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 font-medium">แก้ไข</button>
+            <button onclick="deleteDispatchById('${esc(item.id)}')" class="px-3 py-2 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 font-medium">ลบ</button>
           ` : ""}
         </div>
       </div>
@@ -804,35 +877,35 @@ window.openDispatchDetail = (id) => {
   const jobCode = esc(item.jobCode || item.job || "-");
 
   const unitCards = units.map((u, i) => `
-    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-4 space-y-2.5">
+    <div class="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/90 p-4 space-y-2.5">
       <div class="flex items-center gap-2 text-sm font-bold text-teal-700 dark:text-teal-300">
-        <span class="px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-xs">คันที่ ${i + 1}</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-500/20 text-xs">คันที่ ${i + 1}</span>
         <span>${esc(u.driver || "-")}</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หัวลาก: <strong>${esc(u.plate || "-")}</strong></div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หาง: <strong>${esc(u.trailer || "-")}</strong></div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ขึ้นสินค้า: <strong>${esc(u.pickup || "-")}</strong></div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ลงสินค้า: <strong>${esc(u.dropoff || "-")}</strong></div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2">เรทน้ำมัน: <strong>${esc(u.fuelRate || "-")}</strong></div>
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-emerald-700 dark:text-emerald-300">เงินติดใบงาน: <strong>${esc(formatMoney(u.jobMoney))}</strong></div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หัวลาก: <strong>${esc(u.plate || "-")}</strong></div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 px-3 py-2">หาง: <strong>${esc(u.trailer || "-")}</strong></div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ขึ้นสินค้า: <strong>${esc(u.pickup || "-")}</strong></div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 px-3 py-2">ที่ลงสินค้า: <strong>${esc(u.dropoff || "-")}</strong></div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 px-3 py-2">เรทน้ำมัน: <strong>${esc(u.fuelRate || "-")}</strong></div>
+        <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 px-3 py-2 text-emerald-700 dark:text-emerald-200">เงินติดใบงาน: <strong>${esc(formatMoney(u.jobMoney))}</strong></div>
       </div>
-      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[13px]">สินค้า: <strong>${esc(u.cargo || "-")}</strong></div>
+      <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[13px]">สินค้า: <strong>${esc(u.cargo || "-")}</strong></div>
     </div>
   `).join("");
 
   const backdrop = document.createElement("div");
-  backdrop.className = "fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4";
+  backdrop.className = "fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4";
   backdrop.innerHTML = `
-    <div class="w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
+    <div class="w-full max-w-2xl rounded-[32px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-6 shadow-2xl space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700">
         <div>
           <p class="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">รายละเอียดใบสั่งงาน</p>
           <h3 class="text-2xl font-extrabold mt-0.5">${jobCode}</h3>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300">${units.length} คัน</span>
-          <button type="button" data-close-detail class="rounded-lg px-2.5 py-1 text-sm text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800">✕</button>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200">${units.length} คัน</span>
+          <button type="button" data-close-detail class="w-9 h-9 rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-sm flex items-center justify-center">✕</button>
         </div>
       </div>
 
@@ -847,7 +920,7 @@ window.openDispatchDetail = (id) => {
         </div>
       </div>
 
-      <div class="rounded-2xl bg-teal-500/10 border border-teal-500/25 px-4 py-3">
+      <div class="rounded-2xl bg-teal-50 dark:bg-teal-500/15 border border-teal-200/80 dark:border-teal-500/25 px-4 py-3">
         <div class="text-xs font-semibold text-teal-700 dark:text-teal-300">สินค้าที่ขนส่ง (สรุปรวม)</div>
         <div class="text-base font-bold mt-0.5">${esc(item.cargo || item.note || "-")}</div>
       </div>
@@ -856,10 +929,10 @@ window.openDispatchDetail = (id) => {
 
       <div class="flex flex-wrap justify-end gap-2 pt-2">
         ${canOperate() ? `
-          <button type="button" data-action="edit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold">แก้ไขใบงาน</button>
-          <button type="button" data-action="delete" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">ลบใบงาน</button>
+          <button type="button" data-action="edit" class="px-4 py-2.5 rounded-2xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-sm font-semibold">แก้ไขใบงาน</button>
+          <button type="button" data-action="delete" class="px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-semibold">ลบใบงาน</button>
         ` : ""}
-        <button type="button" data-close-detail class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-100 text-sm font-semibold">ปิดหน้าต่าง</button>
+        <button type="button" data-close-detail class="px-5 py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-100 text-sm font-semibold">ปิดหน้าต่าง</button>
       </div>
     </div>
   `;
@@ -964,7 +1037,7 @@ document.querySelectorAll(".vfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     vehicleFilter = btn.dataset.vfilter;
     document.querySelectorAll(".vfilter-btn").forEach((b) => {
-      b.className = b === btn ? "vfilter-btn px-3.5 py-2 rounded-xl bg-teal-600 text-white" : "vfilter-btn px-3.5 py-2 rounded-xl surface-subtle";
+      b.className = b === btn ? "vfilter-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white" : "vfilter-btn px-3.5 py-2 rounded-2xl surface-subtle";
     });
     renderVehicles();
   };
@@ -979,23 +1052,23 @@ function renderVehicles() {
   });
 
   document.getElementById("vehiclesGrid").innerHTML = list.map((v) => `
-    <div class="surface-subtle rounded-2xl p-4 space-y-3">
+    <div class="surface-subtle rounded-3xl p-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div>
           <p class="font-bold text-base">${esc(v.plate)}</p>
           <p class="text-xs text-muted">${esc(v.brand || "-")} • คนขับ: ${esc(v.driverName || "-")}</p>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-teal-500/15 text-teal-700 dark:text-teal-300">
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200">
           ${VEHICLE_LABELS[v.status] || "ว่าง"}
         </span>
       </div>
       ${canOperate() ? `
-        <select onchange="updateVehicleStatus('${esc(v.id)}', this.value)" class="field-input w-full rounded-xl px-3 py-2 text-xs">
+        <select onchange="updateVehicleStatus('${esc(v.id)}', this.value)" class="field-input w-full rounded-2xl px-3 py-2 text-xs">
           ${Object.entries(VEHICLE_LABELS).map(([k, label]) => `<option value="${k}" ${v.status === k ? "selected" : ""}>${label}</option>`).join("")}
         </select>
         <div class="flex gap-2">
-          <button onclick="editVehicle('${esc(v.id)}')" class="flex-1 py-1.5 rounded-xl border border-[var(--border-soft)] text-xs">แก้ไขรถ</button>
-          <button onclick="deleteVehicle('${esc(v.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 text-xs">ลบรถ</button>
+          <button onclick="editVehicle('${esc(v.id)}')" class="flex-1 py-1.5 rounded-2xl border border-[var(--border-soft)] text-xs font-medium">แก้ไขรถ</button>
+          <button onclick="deleteVehicle('${esc(v.id)}')" class="px-3 py-1.5 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 text-xs font-medium">ลบรถ</button>
         </div>
       ` : ""}
     </div>
@@ -1012,19 +1085,14 @@ window.editVehicle = async (id) => {
   if (!canOperate()) return;
   const v = vehicles.find((x) => x.id === id);
   if (!v) return;
-  const { value: formValues } = await Swal.fire({
+  const formValues = await openFormModal({
     title: "แก้ไขข้อมูลรถ",
-    html: `
-      <input id="swPlate" class="swal2-input" placeholder="ทะเบียน" value="${esc(v.plate || "")}">
-      <input id="swBrand" class="swal2-input" placeholder="ยี่ห้อ" value="${esc(v.brand || "")}">
-      <input id="swDriver" class="swal2-input" placeholder="ผู้รับผิดชอบ" value="${esc(v.driverName || "")}">
-    `,
-    showCancelButton: true,
-    preConfirm: () => ({
-      plate: document.getElementById("swPlate").value.trim(),
-      brand: document.getElementById("swBrand").value.trim(),
-      driverName: document.getElementById("swDriver").value.trim()
-    })
+    badge: "ทะเบียน & รถ",
+    fields: [
+      { name: "plate", label: "ทะเบียน", value: v.plate || "", required: true },
+      { name: "brand", label: "ยี่ห้อ", value: v.brand || "" },
+      { name: "driverName", label: "ผู้รับผิดชอบ", value: v.driverName || "" }
+    ]
   });
   if (!formValues?.plate) return;
   await updateDoc(doc(db, "vehicles", id), formValues);
@@ -1053,7 +1121,7 @@ document.querySelectorAll(".dfilter-btn").forEach((btn) => {
   btn.onclick = () => {
     driverFilter = btn.dataset.dfilter;
     document.querySelectorAll(".dfilter-btn").forEach((b) => {
-      b.className = b === btn ? "dfilter-btn px-3.5 py-2 rounded-xl bg-teal-600 text-white" : "dfilter-btn px-3.5 py-2 rounded-xl surface-subtle";
+      b.className = b === btn ? "dfilter-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white" : "dfilter-btn px-3.5 py-2 rounded-2xl surface-subtle";
     });
     renderDriversStatus();
   };
@@ -1089,26 +1157,26 @@ function renderDriversStatus() {
       <td class="px-3.5 py-3.5">${esc(d.plate || "-")}</td>
       <td class="px-3.5 py-3.5">${esc(d.phone || "-")}</td>
       <td class="px-3.5 py-3.5">
-        <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200">
           ${DRIVER_LABELS[d.status || "available"]}
         </span>
       </td>
       <td class="px-3.5 py-3.5">${esc(d.note || "-")}</td>
       <td class="px-3.5 py-3.5 text-right">
-        ${canOperate() ? `<button onclick="openDriverManage('${esc(d.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium">จัดการ</button>` : "-"}
+        ${canOperate() ? `<button onclick="openDriverManage('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-medium">จัดการ</button>` : "-"}
       </td>
     </tr>
   `).join("") || `<tr><td colspan="7" class="px-3.5 py-7 text-center text-muted">ไม่พบข้อมูลพนักงานขับรถ</td></tr>`;
 
   document.getElementById("driversStatusCards").innerHTML = list.map((d) => `
-    <div class="surface-subtle rounded-2xl p-4 space-y-2 text-xs">
+    <div class="surface-subtle rounded-3xl p-4 space-y-2 text-xs">
       <div class="flex justify-between font-bold">
         <span>${esc(d.name)}</span>
-        <span class="text-indigo-500">${DRIVER_LABELS[d.status || "available"]}</span>
+        <span class="text-indigo-600 dark:text-indigo-300">${DRIVER_LABELS[d.status || "available"]}</span>
       </div>
       <p class="text-muted">${esc(d.brand || "-")} • ${esc(d.plate || "-")} • ${esc(d.phone || "-")}</p>
       <p>หมายเหตุ: ${esc(d.note || "-")}</p>
-      ${canOperate() ? `<button onclick="openDriverManage('${esc(d.id)}')" class="w-full py-2 rounded-xl bg-teal-600 text-white font-medium">จัดการ</button>` : ""}
+      ${canOperate() ? `<button onclick="openDriverManage('${esc(d.id)}')" class="w-full py-2 rounded-2xl bg-teal-600 text-white font-medium">จัดการ</button>` : ""}
     </div>
   `).join("");
 }
@@ -1162,21 +1230,21 @@ function renderFleet() {
       <td class="px-3.5 py-3.5">${esc(d.plate || "-")}</td>
       <td class="px-3.5 py-3.5 text-right space-x-1 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="openFleetEdit('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs">แก้ไข</button>
-          <button onclick="deleteDriver('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs">ลบ</button>
+          <button onclick="openFleetEdit('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-xl bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 text-xs font-medium">แก้ไข</button>
+          <button onclick="deleteDriver('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 text-xs font-medium">ลบ</button>
         ` : "-"}
       </td>
     </tr>
   `).join("") || `<tr><td colspan="5" class="px-3.5 py-7 text-center text-muted">ยังไม่มีข้อมูล</td></tr>`;
 
   document.getElementById("fleetCards").innerHTML = drivers.map((d) => `
-    <div class="surface-subtle rounded-2xl p-4 space-y-2 text-xs">
+    <div class="surface-subtle rounded-3xl p-4 space-y-2 text-xs">
       <p class="font-bold text-sm">${esc(d.name)} (${esc(d.plate || "-")})</p>
       <p class="text-muted">โทร: ${esc(d.phone || "-")} • หัวลาก: ${esc(d.brand || "-")}</p>
       ${canOperate() ? `
         <div class="flex gap-2">
-          <button onclick="openFleetEdit('${esc(d.id)}')" class="flex-1 py-2 rounded-xl bg-teal-600 text-white">แก้ไข</button>
-          <button onclick="deleteDriver('${esc(d.id)}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white">ลบ</button>
+          <button onclick="openFleetEdit('${esc(d.id)}')" class="flex-1 py-2 rounded-2xl bg-teal-600 text-white">แก้ไข</button>
+          <button onclick="deleteDriver('${esc(d.id)}')" class="px-4 py-2 rounded-2xl bg-rose-500 text-white">ลบ</button>
         </div>
       ` : ""}
     </div>
@@ -1252,8 +1320,8 @@ function renderMasterJobs() {
       <td class="px-4 py-3.5">${esc(j.defaultLocation || "-")}</td>
       <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="editMasterItem('master_jobs','${esc(j.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold">แก้ไข</button>
-          <button onclick="deleteMasterItem('master_jobs','${esc(j.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-semibold">ลบ</button>
+          <button onclick="editMasterItem('master_jobs','${esc(j.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 text-xs font-semibold">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_jobs','${esc(j.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 text-xs font-semibold">ลบ</button>
         ` : "-"}
       </td>
     </tr>
@@ -1281,8 +1349,8 @@ function renderMasterLocations() {
       <td class="px-4 py-3.5">${esc(l.note || "-")}</td>
       <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="editMasterItem('master_locations','${esc(l.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold">แก้ไข</button>
-          <button onclick="deleteMasterItem('master_locations','${esc(l.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-semibold">ลบ</button>
+          <button onclick="editMasterItem('master_locations','${esc(l.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 text-xs font-semibold">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_locations','${esc(l.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 text-xs font-semibold">ลบ</button>
         ` : "-"}
       </td>
     </tr>
@@ -1310,8 +1378,8 @@ function renderMasterTrailers() {
       <td class="px-4 py-3.5">${esc(t.note || "-")}</td>
       <td class="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap">
         ${canOperate() ? `
-          <button onclick="editMasterItem('master_trailers','${esc(t.id)}')" class="px-3 py-1.5 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold">แก้ไข</button>
-          <button onclick="deleteMasterItem('master_trailers','${esc(t.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 text-xs font-semibold">ลบ</button>
+          <button onclick="editMasterItem('master_trailers','${esc(t.id)}')" class="px-3 py-1.5 rounded-xl bg-teal-100 dark:bg-teal-500/20 text-teal-700 dark:text-teal-200 text-xs font-semibold">แก้ไข</button>
+          <button onclick="deleteMasterItem('master_trailers','${esc(t.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 text-xs font-semibold">ลบ</button>
         ` : "-"}
       </td>
     </tr>
@@ -1325,23 +1393,21 @@ window.editMasterItem = async (colName, id) => {
   if (!cur) return;
 
   const isJob = colName === "master_jobs";
-  const f1 = isJob ? cur.code : cur.name || cur.plate;
-  const f2 = isJob ? cur.defaultLocation : cur.type;
-  const f3 = isJob ? "" : cur.note;
+  const fields = isJob
+    ? [
+        { name: "v1", label: "Job Code", value: cur.code || "", required: true },
+        { name: "v2", label: "สถานที่อ้างอิง", value: cur.defaultLocation || "" }
+      ]
+    : [
+        { name: "v1", label: colName === "master_locations" ? "ชื่อสถานที่" : "ทะเบียน/สเปกหาง", value: cur.name || cur.plate || "", required: true },
+        { name: "v2", label: "ประเภท", value: cur.type || "" },
+        { name: "v3", label: "หมายเหตุ", value: cur.note || "" }
+      ];
 
-  const { value } = await Swal.fire({
+  const value = await openFormModal({
     title: "แก้ไขข้อมูล",
-    html: `
-      <input id="mEd1" class="swal2-input" value="${esc(f1 || "")}" placeholder="${isJob ? "Job Code" : "ชื่อ/สเปกหาง"}">
-      <input id="mEd2" class="swal2-input" value="${esc(f2 || "")}" placeholder="${isJob ? "สถานที่อ้างอิง" : "ประเภท"}">
-      ${isJob ? "" : `<input id="mEd3" class="swal2-input" value="${esc(f3 || "")}" placeholder="หมายเหตุ">`}
-    `,
-    showCancelButton: true,
-    preConfirm: () => ({
-      v1: document.getElementById("mEd1").value.trim(),
-      v2: document.getElementById("mEd2").value.trim(),
-      v3: document.getElementById("mEd3")?.value.trim() || ""
-    })
+    badge: isJob ? "Job Code" : colName === "master_locations" ? "ชื่อสถานที่" : "ข้อมูลหาง",
+    fields
   });
   if (!value?.v1) return;
 
@@ -1395,15 +1461,15 @@ document.getElementById("saveUserRoleForm").onsubmit = async (e) => {
 
 function renderUsersRoleList() {
   document.getElementById("usersRoleList").innerHTML = usersList.map((u) => `
-    <div class="surface-subtle rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+    <div class="surface-subtle rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
       <div>
         <span class="font-semibold">${esc(u.username || u.id)}</span>
         <span class="text-muted">• ${u.active === false ? "ระงับ" : "ใช้งาน"}</span>
       </div>
       <div class="flex items-center gap-1.5">
-        <span class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-medium">${esc(u.role)}</span>
+        <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 font-medium">${esc(u.role)}</span>
         ${(u.username || u.id) !== currentSession?.username ? `
-          <button onclick="toggleUserActive('${esc(u.id)}', ${u.active === false})" class="px-2 py-0.5 rounded-lg border border-[var(--border-soft)]">
+          <button onclick="toggleUserActive('${esc(u.id)}', ${u.active === false})" class="px-2 py-0.5 rounded-xl border border-[var(--border-soft)]">
             ${u.active === false ? "เปิด" : "ระงับ"}
           </button>
         ` : ""}
@@ -1449,7 +1515,7 @@ function buildSheetWithCols(XLSX, rows, fallbackHeaders) {
 }
 
 const handleExportExcel = async () => {
-  mobileDrawer.classList.add("hidden");
+  closeMobileDrawer();
   try {
     const XLSX = await ensureXLSX();
     if (!XLSX) return showToast("ส่งออกไม่สำเร็จ", { type: "error", description: "โหลด SheetJS ไม่ได้" });
